@@ -24,3 +24,9 @@ Le montant est lu dans un champ unique : le widget ne choisit plus entre consomm
 Hébergez `src/grist-widget.html` sur une adresse HTTPS accessible depuis le navigateur qui ouvre Grist, puis ajoutez-la comme **Custom Widget** avec cette URL. Dans Grist, accordez au widget l’accès en lecture à la table. Après réception de données, ouvrez **Mapping** et renseignez les clés source si les suggestions ne correspondent pas. Si aucune clé source n’apparaît, vérifiez que Grist transmet bien les colonnes de la table au widget. Pour une instance Grist auto-hébergée, adaptez l’URL du script `grist-plugin-api.js` en haut du fichier au domaine de cette instance.
 
 Le widget ne contient ni données budgétaires ni identifiants. Les données sont lues à la volée depuis la table liée ; les changements de cette table actualisent les graphiques.
+
+Dans la vue 3 **Total par structure**, les segments représentent les natures de dépenses. Double-cliquez n’importe où sur une barre pour ouvrir la répartition par programme de cette structure, sur les exercices et avec les filtres sélectionnés. Les segments ne se sélectionnent pas individuellement ; la légende filtre les natures. Au clavier, Entrée ou Espace sur une barre ouvre le même détail.
+
+### Vérification du graphique par structure
+
+Le test `node tests/structure-natures.cjs` utilise Playwright (module Node.js à rendre disponible dans l’environnement) et Chromium (`/usr/bin/chromium` par défaut, surchargeable via `CHROMIUM_PATH`). Il vérifie les natures, le double-clic et l’accès clavier au détail des programmes, les filtres locaux, le zoom et la conservation des séries GP dans Synthèse. Il utilise uniquement des données fictives.

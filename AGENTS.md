@@ -2,11 +2,11 @@
 
 ## Project Structure
 
-The Grist custom widget is the standalone page `src/grist-widget.html`. `README.md` documents its Anthony2 source columns and Grist setup. No separate tests, assets, or build configuration exist yet. Keep future application code under `src/`, tests under `tests/` or beside their modules, and static files under `assets/`; update this section when the layout changes.
+The Grist custom widget is the standalone page `src/grist-widget.html`. `README.md` documents its Anthony2 source columns and Grist setup. The browser regression test is `tests/structure-natures.cjs`. No separate assets or build configuration exist yet. Keep future application code under `src/`, tests under `tests/` or beside their modules, and static files under `assets/`; update this section when the layout changes.
 
 ## Build, Test, and Development
 
-No build, test, or local-run commands are configured yet. Do not assume a framework or package manager. When adding one, document the canonical setup and verification commands in the project README and keep dependency declarations and lockfiles together. Before proposing a command, confirm it is defined by the repository's manifest or scripts.
+No build or local-run commands are configured. Run `node tests/structure-natures.cjs` with Playwright available and Chromium installed; see README.md. Do not assume a framework or package manager. When adding one, document the canonical setup and verification commands in the project README and keep dependency declarations and lockfiles together. Before proposing a command, confirm it is defined by the repository's manifest or scripts.
 
 ## Coding Style and Naming
 
@@ -14,7 +14,7 @@ Follow the conventions of the language and framework introduced by the project, 
 
 ## Testing
 
-There is no test framework or coverage threshold yet. Add tests with new behavior and place them in the project's established test location once one exists. Use names that describe the behavior under test, such as `test_budget_totals`, and document the command that runs the suite. Do not report tests as passing unless they were run.
+The browser regression test uses Playwright with synthetic Grist records. There is no coverage threshold. Add tests with new behavior and place them in the project's established test location once one exists. Use names that describe the behavior under test, such as `test_budget_totals`, and document the command that runs the suite. Do not report tests as passing unless they were run.
 
 ## Commits and Pull Requests
 
