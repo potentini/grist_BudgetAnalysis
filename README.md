@@ -50,3 +50,11 @@ Les vues radiales ajustent leur diamètre au nombre de feuilles et à la longueu
 Les libellés radiaux dépassant 120 pixels passent sur deux lignes équilibrées, de préférence entre les mots. Cela concerne les thématiques et les libellés extérieurs (programmes ou structures), dans la vue normale et le zoom. Le diamètre est recalculé avec la largeur des lignes et leur espacement.
 
 Les barres radiales utilisent une amplitude maximale de 108 pixels (trois fois la longueur initiale), avec une échelle linéaire commune au diagramme. Les rapports entre montants sont conservés.
+
+### Budget et dispersion des programmes
+
+Dans Synthèse, **Budget et dispersion**, à côté du titre des programmes, ouvre un nuage de points : budget sur X, dispersion normalisée sur Y, couleur de la thématique principale (plus grand montant net, libellé en cas d’égalité). Les programmes homonymes de GP différents restent distincts. L’infobulle et la table indiquent budget, couverture, dispersion et affectations ND. Les points superposés restent consultables dans la table.
+
+L’analyse suit les filtres de Synthèse et toutes les années sélectionnées, indépendamment de l’exercice de référence du panneau des programmes. N est le nombre de structures distinctes de la table reçue, hors ND. Pour chaque programme, les parts sont calculées sur les montants nets strictement positifs par structure après filtres ; D = (1/Σparts² − 1)/(N − 1). ND est inclus dans le budget, exclu des parts. Sans affectation positive ou avec N inférieur à 2, l’indice est non calculable. Les filtres de structures modifient les montants analysés mais pas N.
+
+Test : `node tests/dispersion.cjs` (mêmes prérequis que les autres tests Chromium). Il vérifie les cas concentré, uniforme, partiel et sans affectation, les homonymes entre GP et l’actualisation à réception des données.

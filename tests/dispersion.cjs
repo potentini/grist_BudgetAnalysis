@@ -1,0 +1,36 @@
+const {chromium}=require('playwright');
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:1280,height:1100}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://budget.test/**',r=>r.fulfill({contentType:'text/html',body:fs.readFileSync('src/grist-widget.html','utf8')}));
+ await page.route('https://docs.getgrist.com/**',r=>r.fulfill({body:''}));
+ await page.addInitScript(()=>window.grist={ready(){},mapColumn(){},onOptions(){},onRecords(cb){window.receive=cb;}});
+ await page.goto('https://budget.test/');
+
+ const data=[];const add=(program,structure,amount,gp='GP')=>data.push({program,structure,amount,gp,theme:'Recherche',year:2025,nature:'PRS'});
+ for(const structure of ['A','B','C'])add('Diffuse',structure,100);
+ add('Ciblé','A',300);add('Partiel','A',100);add('Partiel','B',100);add('Inconnu','ND',100);
+ add('Diffuse','A',50,'Autre GP');
+ await page.evaluate(rows=>receive(rows),data);
+ await page.locator('[data-tab="synthesis"]').click();
+ await page.locator('#open-dispersion').click();
+ assert.match(await page.locator('#zoom-title').innerText(),/Budget et dispersion/);
+ const row=name=>page.locator(`#zoom-plot tr[data-program="${name}"]`).first().locator('td');
+ assert.equal(await row('Diffuse').nth(4).innerText(),'1');
+ assert.equal(await row('Ciblé').nth(4).innerText(),'0');
+ assert.equal(await row('Partiel').nth(4).innerText(),'0,5');
+ assert.equal(await row('Inconnu').nth(4).innerText(),'ND');
+ assert.equal(await page.locator('#zoom-plot tr[data-program="Diffuse"]').count(),2);
+ assert.equal(await page.locator('#zoom-plot circle').count(),4);
+ await page.locator('#zoom-plot circle').first().focus();assert.match(await page.locator('#tooltip').innerText(),/Structures effectives/);
+ await page.locator('#close-zoom').click();assert.equal(await page.locator('#open-dispersion').evaluate(node=>node===document.activeElement),true);
+ await page.locator('#open-dispersion').click();
+ await page.evaluate(rows=>receive(rows),data.filter(row=>row.structure!=='C'));
+ assert.equal(await row('Diffuse').nth(4).innerText(),'1');
+ await page.mouse.move(0,0);await page.locator('#close-zoom').focus();
+ await page.screenshot({path:'/workspace/budget-dispersion.png',fullPage:true});
+ assert.deepEqual(errors,[]);await browser.close();console.log('Dispersion: OK');
+})().catch(e=>{console.error(e);process.exit(1)});
