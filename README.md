@@ -39,7 +39,7 @@ Vérification : `node tests/theme-total.cjs`, avec les mêmes prérequis Playwri
 
 ### Alternatives radiales et isolation
 
-Les vues **Total par thématique** et **Total par structure** proposent **Vue radiale** entre le montant et Zoom. Le premier arbre regroupe les programmes par thématique ; le second regroupe les montants des thématiques par structure. Les longueurs des barres sont proportionnelles aux montants nets (les négatifs sont atténués), avec les couleurs des thématiques. Les modes choisis sont mémorisés dans le navigateur. Les filtres et le zoom restent actifs.
+Les vues **Total par thématique** et **Total par structure** proposent **Vue radiale** entre le montant et Zoom. Le premier arbre regroupe les programmes par thématique ; le second regroupe les structures par thématique : thématiques au centre, structures à l’extérieur. Les longueurs des barres sont proportionnelles aux montants nets (les négatifs sont atténués), avec les couleurs des thématiques. Les modes choisis sont mémorisés dans le navigateur. Les filtres et le zoom restent actifs.
 
 Dans la carte de surfaces, un double-clic sur une thématique ou un de ses programmes isole cette thématique. **Rétablir les thématiques** restaure la sélection antérieure, sans modifier les autres filtres. Ce retour est disponible également dans le zoom ; la sélection antérieure est conservée pendant la session.
 
