@@ -23,6 +23,7 @@
     <button id="tab-structure" type="button" role="tab" aria-selected="false" aria-controls="structure" tabindex="-1" data-tab="structure">Total par structure</button>
     <button id="tab-annual-gp" type="button" role="tab" aria-selected="false" aria-controls="annual-gp" tabindex="-1" data-tab="annualGp">Annuel par GP</button>
     <button id="tab-theme" type="button" role="tab" aria-selected="false" aria-controls="theme" tabindex="-1" data-tab="theme">Annuel par thématique</button>
+    <button id="tab-theme-total" type="button" role="tab" aria-selected="false" aria-controls="theme-total" tabindex="-1" data-tab="themeTotal">Total par thématique</button>
     <button id="tab-synthesis" type="button" role="tab" aria-selected="false" aria-controls="synthesis" tabindex="-1" data-tab="synthesis">Synthèse</button>
   </nav>
   <section id="common" aria-label="Filtres communs"></section>
@@ -31,6 +32,7 @@
   <section class="chart-section" id="structure" role="tabpanel" aria-labelledby="tab-structure" hidden><div class="chart-heading"><div><p class="section-no">03</p><h2>Total par structure</h2></div><div class="chart-tools"><span class="metric"></span><button class="zoom-button" type="button" data-zoom="structure">Zoom</button></div></div><div class="plot"></div><div class="legend"></div><details class="chart-detail"><summary>Valeurs détaillées</summary><div class="detail"></div></details></section>
   <section class="chart-section" id="annual-gp" role="tabpanel" aria-labelledby="tab-annual-gp" hidden><div class="chart-heading"><div><p class="section-no">04</p><h2>Annuel par GP</h2></div><div class="chart-tools"><span class="metric"></span><button class="zoom-button" type="button" data-zoom="annualGp">Zoom</button></div></div><div class="plot"></div><div class="legend"></div><details class="chart-detail"><summary>Valeurs détaillées</summary><div class="detail"></div></details></section>
   <section class="chart-section" id="theme" role="tabpanel" aria-labelledby="tab-theme" hidden><div class="chart-heading"><div><p class="section-no">05</p><h2>Annuel par thématique</h2></div><div class="chart-tools"><span class="metric"></span><button id="theme-bar-mode" class="zoom-button" type="button" aria-label="Disposition des barres" aria-pressed="false">Disposition : empilées</button><button class="zoom-button" type="button" data-zoom="theme">Zoom</button></div></div><div class="plot"></div><div class="legend"></div><details class="chart-detail"><summary>Valeurs détaillées</summary><div class="detail"></div></details></section>
+  <section class="chart-section" id="theme-total" role="tabpanel" aria-labelledby="tab-theme-total" hidden><div class="chart-heading"><div><p class="section-no">06</p><h2>Total par thématique</h2></div><div class="chart-tools"><span class="metric"></span><button class="zoom-button" type="button" data-zoom="themeTotal">Zoom</button></div></div><p class="hint">Surface proportionnelle au montant des programmes, regroupés par thématique.</p><div class="plot"></div><div class="legend"></div></section>
   <section class="chart-section" id="synthesis" role="tabpanel" aria-labelledby="tab-synthesis" hidden>
     <div class="synthesis-grid">
       <section class="synthesis-card synthesis-annual"><div class="synthesis-card-heading"><h2>Annuel par GP</h2><button class="zoom-button" type="button" data-synthesis-zoom="annualGp">Zoom</button></div><div class="plot" id="synthesis-annual-plot"></div><div class="legend" id="synthesis-annual-legend"></div></section>
@@ -57,12 +59,13 @@
   const app=$('#app'),status=$('#status'),tooltip=$('#tooltip'),zoomDialog=$('#zoom-dialog'),zoomPlot=$('#zoom-plot'),zoomLegend=$('#zoom-legend'),money=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:2}),compact=new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:1});
   const natureNames={PRS:'Personnel',FCT:'Fonctionnement',INV:'Investissement'},natureColors={PRS:'#0072B2',FCT:'#E69F00',INV:'#009E73'};
   const colorBlindPalette=['#0072B2','#E69F00','#009E73','#D55E00','#CC79A7','#56B4E9','#332288','#44AA99','#AA4499','#88CCEE','#117733','#EE7733'];
-  const chartKeys=['annual','structure','annualGp','theme'],filterKeys=[...chartKeys,'synthesis'];
+  const chartKeys=['annual','structure','annualGp','theme','themeTotal'],filterKeys=[...chartKeys,'synthesis'];
   const charts={
     nature:{section:'#nature',title:'Budget par nature',series:'nature',axis:'Exercice'},
     annual:{section:'#annual',title:'Annuel par Structure',series:'structures',axis:'Exercice'},
     structure:{section:'#structure',title:'Total par structure',series:'natures',axis:'Structure bénéficiaire'},
     annualGp:{section:'#annual-gp',title:'Annuel par GP',series:'groups',axis:'Exercice'},
+    themeTotal:{section:'#theme-total',title:'Total par thématique',series:'themes',axis:'budget sélectionné'},
     theme:{section:'#theme',title:'Annuel par thématique',series:'themes',axis:'Exercice'}
   };
   const filterStorageKey=`atterrissage-gp-filters-v1:${window.location.pathname}`;
@@ -73,7 +76,7 @@
   function loadThemeBarMode(){try{return window.localStorage.getItem(themeBarModeStorageKey)==='grouped'?'grouped':'stacked';}catch(_){return 'stacked';}}
   let savedFilters=loadSavedFilters();
   let customMapping={},latestRecords=[];
-  let entries=[],dimensions={groups:[],structures:[],themes:[],natures:[],years:[],programs:[]},active={groups:new Set(),structures:new Set(),themes:new Set(),natures:new Set(),years:new Set(),programs:new Set()},independent={annual:null,structure:null,annualGp:null,theme:null,synthesis:null},initialized=false,activeChart='nature',zoomChartKey=null,zoomRowX=null,zoomOpener=null,zoomMode=null,zoomSource=null,selectedStackSegment=null,selectedStackRect=null,synthesisYear=2025,synthesisStructureYear=2025,synthesisNature='PRS',synthesisStructureGroups=null,themeBarMode=loadThemeBarMode();
+  let entries=[],dimensions={groups:[],structures:[],themes:[],natures:[],years:[],programs:[]},active={groups:new Set(),structures:new Set(),themes:new Set(),natures:new Set(),years:new Set(),programs:new Set()},independent={annual:null,structure:null,annualGp:null,theme:null,themeTotal:null,synthesis:null},initialized=false,activeChart='nature',zoomChartKey=null,zoomRowX=null,zoomOpener=null,zoomMode=null,zoomSource=null,selectedStackSegment=null,selectedStackRect=null,synthesisYear=2025,synthesisStructureYear=2025,synthesisNature='PRS',synthesisStructureGroups=null,themeBarMode=loadThemeBarMode();
   const normalizeText=value=>String(value??'').trim();
   function cleanNumber(value){if(typeof value==='number')return Number.isFinite(value)?value:0;if(value===null||value===undefined||value==='')return 0;const n=Number(String(value).trim().replace(/[\s€]/g,'').replace(',','.'));return Number.isFinite(n)?n:0;}
   function rowValue(row,key){const mapped=customMapping[key];if(mapped&&Object.prototype.hasOwnProperty.call(row,mapped))return row[mapped];if(Object.prototype.hasOwnProperty.call(row,key))return row[key];const aliases={gp:['GP'],year:['Exercice','Ope_Budget_Exercice','Ope - Budget Exercice'],nature:['Nature','Ope_Nature_Dépenses','Ope_Nature_Depenses','Ope - Nature Dépenses'],amount:['Montant','Montant AE','Montant unique','Amount','amount'],structure:['Structure','Structure_organisationnelle_héritée_bis','Structure_organisationnelle_heritee_bis','Structure organisationnelle héritée bis'],theme:['Thématique','Thématiques','Thematiques','Th_matiques','Thematique'],program:['Programme','Programmes','Ope - Budget Programme','Ope_Budget_Programme'],status:['Statut','Status']};for(const alias of aliases[key]||[])if(Object.prototype.hasOwnProperty.call(row,alias))return row[alias];if(key==='theme'){const normalized=value=>String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[^a-z0-9]/g,'');const field=Object.keys(row).find(name=>normalized(name)==='thematiques'||normalized(name)==='thematique');if(field!==undefined)return row[field];}return undefined;}
@@ -130,7 +133,7 @@
     }
     if(key!=='nature')$('.follow input',panel.parentElement).checked=independent[key]===null;
   }
-  function currentRows(key,filterKey=key){const f=filtersFor(filterKey),dimension=legendDimension(key),seriesFor=r=>key==='nature'||key==='structure'?r.nature:key==='annual'?r.structure:key==='theme'?r.theme:r.gp,available=entries.filter(r=>(dimension==='groups'||f.groups.has(r.gp))&&f.programs.has(r.program)&&(dimension==='structures'||f.structures.has(r.structure))&&(dimension==='themes'||f.themes.has(r.theme))&&f.years.has(r.year)&&(dimension==='natures'||f.natures.has(r.nature))),filtered=entries.filter(r=>f.groups.has(r.gp)&&f.programs.has(r.program)&&f.structures.has(r.structure)&&f.themes.has(r.theme)&&f.years.has(r.year)&&f.natures.has(r.nature));
+  function currentRows(key,filterKey=key){if(key==='themeTotal')return{rows:[],cats:[]};const f=filtersFor(filterKey),dimension=legendDimension(key),seriesFor=r=>key==='nature'||key==='structure'?r.nature:key==='annual'?r.structure:key==='theme'?r.theme:r.gp,available=entries.filter(r=>(dimension==='groups'||f.groups.has(r.gp))&&f.programs.has(r.program)&&(dimension==='structures'||f.structures.has(r.structure))&&(dimension==='themes'||f.themes.has(r.theme))&&f.years.has(r.year)&&(dimension==='natures'||f.natures.has(r.nature))),filtered=entries.filter(r=>f.groups.has(r.gp)&&f.programs.has(r.program)&&f.structures.has(r.structure)&&f.themes.has(r.theme)&&f.years.has(r.year)&&f.natures.has(r.nature));
     const cats=[...new Set(available.map(seriesFor))].sort((a,b)=>a.localeCompare(b,'fr'));
     const axis=key==='structure'?dimensions.structures.filter(s=>f.structures.has(s)):dimensions.years.filter(y=>f.years.has(y));
     const rows=axis.map(x=>({x,total:0,values:Object.fromEntries(cats.map(c=>[c,0]))}));const byX=new Map(rows.map(r=>[r.x,r]));
@@ -140,12 +143,51 @@
   }
   function numberTicks(min,max){if(!Number.isFinite(min)||!Number.isFinite(max)||min===max)return[0,1];const span=max-min,step=Math.pow(10,Math.floor(Math.log10(span/5)))*([1,2,5,10].find(x=>x>=span/5/Math.pow(10,Math.floor(Math.log10(span/5))))||1);const start=Math.floor(min/step)*step,end=Math.ceil(max/step)*step,out=[];for(let v=start;v<=end+step*.001;v+=step)out.push(v);return out;}
   const svgNS='http://www.w3.org/2000/svg';function el(name,attrs={},text){const node=document.createElementNS(svgNS,name);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));if(text!==undefined)node.textContent=text;return node;}
-  function legendDimension(key){return key==='nature'||key==='structure'?'natures':key==='annual'?'structures':key==='theme'?'themes':'groups';}
+  function legendDimension(key){return key==='nature'||key==='structure'?'natures':key==='annual'?'structures':(key==='theme'||key==='themeTotal')?'themes':'groups';}
   function toggleLegendValue(key,value){const dimension=legendDimension(key);if(key!=='nature'&&independent[key]===null)independent[key]=cloneFilters(active);const set=filtersFor(key)[dimension];set.has(value)?set.delete(value):set.add(value);update();}
   function renderLegend(key,cats,section,target,selectionOverride=null,toggleOverride=null){const legend=target||$('.legend',section),dimension=legendDimension(key);legend.replaceChildren();cats.forEach((value,index)=>{const button=document.createElement('button'),swatch=document.createElement('span'),selection=selectionOverride instanceof Set?selectionOverride:selectionOverride?.[dimension]||filtersFor(key)[dimension];button.type='button';button.setAttribute('aria-pressed',String(selection.has(value)));swatch.className='swatch';swatch.style.background=color(key,value,index);button.append(swatch,document.createTextNode(key==='nature'?(natureNames[value]||value):value));button.addEventListener('click',()=>toggleOverride?toggleOverride(value):toggleLegendValue(key,value));legend.append(button);});}
   function detailTable(key,row,cats,expand=true){const section=$(charts[key].section),box=$('.detail',section);box.replaceChildren();if(!row){box.textContent='Aucune valeur à afficher.';return;}const title=document.createElement('div');title.className='detail-total';title.textContent=`${key==='structure'?row.x:`${row.x} — Montant AE`} : ${money.format(row.total)}`;const table=document.createElement('table'),thead=document.createElement('thead'),tr=document.createElement('tr'),th1=document.createElement('th'),th2=document.createElement('th'),tbody=document.createElement('tbody');th1.textContent=key==='nature'||key==='structure'?'Nature':key==='annual'?'Structure':key==='theme'?'Thématique':'GP';th2.textContent='Montant (€)';tr.append(th1,th2);thead.append(tr);for(const cat of cats){const line=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td');a.textContent=key==='nature'||key==='structure'?(natureNames[cat]||cat):cat;b.textContent=money.format(row.values[cat]||0);line.append(a,b);tbody.append(line);}table.append(thead,tbody);box.append(title,table);if(expand)$('.chart-detail',section).open=true;}
   function shortStructureLabel(value){return(String(value).trim().match(/\([^)]*\)|\S+/g)||[]).map(word=>word.startsWith('(')&&word.endsWith(')')?word:word.slice(0,3)).join(' ');}
-  function drawChart(key,view,target={}){const cfg=charts[key],section=$(cfg.section),plot=target.plot||$('.plot',section),{rows,cats}=view,natureStructure=key==='structure'&&view.natureSeries,seriesKey=natureStructure?'nature':key==='structure'?'annualGp':key;plot.replaceChildren();if(!target.zoom&&!target.embed)$('.metric',section).textContent=money.format(rows.reduce((s,r)=>s+r.total,0));renderLegend(seriesKey,cats,section,target.legend,target.seriesSelection||(natureStructure?filtersFor(key):null),target.onLegendToggle||(natureStructure?value=>toggleLegendValue('structure',value):null));
+  // Split near half of the aggregate value along the longest side.
+  // The resulting tiles keep exact proportional areas without another library.
+  function tileBudget(items,x,y,width,height){
+    if(!items.length||width<=0||height<=0)return[];
+    if(items.length===1)return[{...items[0],x,y,width,height}];
+    const total=items.reduce((sum,item)=>sum+item.amount,0);let sum=0,index=0;
+    while(index<items.length-1){const next=sum+items[index].amount;if(index&&Math.abs(sum-total/2)<=Math.abs(next-total/2))break;sum=next;index++;}
+    const ratio=sum/total,vertical=width>=height;
+    return [...tileBudget(items.slice(0,index),x,y,vertical?width*ratio:width,vertical?height:height*ratio),
+      ...tileBudget(items.slice(index),vertical?x+width*ratio:x,vertical?y:y+height*ratio,vertical?width*(1-ratio):width,vertical?height:height*(1-ratio))];
+  }
+  function drawThemeTreemap(target={}){
+    const key='themeTotal',section=$('#theme-total'),plot=target.plot||$('.plot',section),f=filtersFor(key),groups=new Map();let total=0;
+    const rows=entries.filter(row=>f.groups.has(row.gp)&&f.programs.has(row.program)&&f.structures.has(row.structure)&&f.themes.has(row.theme)&&f.years.has(row.year)&&f.natures.has(row.nature));
+    for(const row of rows){total+=row.amount;if(!groups.has(row.theme))groups.set(row.theme,new Map());const programs=groups.get(row.theme);programs.set(row.program,(programs.get(row.program)||0)+row.amount);}
+    const themes=[...groups].map(([name,programs])=>({name,programs:[...programs].map(([name,amount])=>({name,amount})).filter(item=>item.amount>0).sort((a,b)=>b.amount-a.amount||a.name.localeCompare(b.name,'fr'))}));
+    for(const theme of themes)theme.amount=theme.programs.reduce((sum,item)=>sum+item.amount,0);
+    const visible=themes.filter(theme=>theme.amount>0).sort((a,b)=>b.amount-a.amount||a.name.localeCompare(b.name,'fr'));
+    $('.metric',section).textContent=money.format(total);
+    if(target.zoom)$('#zoom-title').textContent=`Total par thématique — ${money.format(total)}`;
+    renderLegend('theme',dimensions.themes,section,target.legend,f,value=>toggleLegendValue(key,value));
+    plot.replaceChildren();const width=Math.max(280,plot.clientWidth||app.clientWidth),height=target.zoom?Math.max(420,zoomPlot.clientHeight||620):Math.max(420,Math.min(700,width*.62)),svg=el('svg',{viewBox:`0 0 ${width} ${height}`,role:'img','aria-label':'Montants par thématique et programme'});plot.append(svg);
+    svg.style.maxHeight='none';svg.style.height='auto';
+    if(!visible.length){svg.append(el('text',{x:width/2,y:height/2,'text-anchor':'middle'},'Aucune donnée positive pour cette sélection.'));return;}
+    if(themes.some(theme=>[...groups.get(theme.name).values()].some(amount=>amount<0))){const note=document.createElement('p');note.className='hint';note.textContent='Les surfaces représentent les montants nets positifs par programme et thématique. Le total inclut aussi les montants négatifs.';plot.append(note);}
+    // HTML labels wrap naturally inside the SVG rectangles, including in zoom.
+    const label=(box,text,colorValue,size,bold=false)=>{if(box.width<35||box.height<18)return;const foreign=el('foreignObject',{x:box.x+4,y:box.y+2,width:Math.max(0,box.width-8),height:Math.max(0,box.height-4)}),content=document.createElementNS('http://www.w3.org/1999/xhtml','div');content.textContent=text;Object.assign(content.style,{height:'100%',display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',overflow:'hidden',overflowWrap:'anywhere',font:`${bold?'600 ':''}${size}px system-ui`,color:colorValue,lineHeight:'1.15',pointerEvents:'none'});foreign.style.pointerEvents='none';foreign.append(content);svg.append(foreign);};
+    for(const theme of tileBudget(visible,0,0,width,height)){
+      const fill=color('theme',theme.name,0),background=el('rect',{x:theme.x,y:theme.y,width:theme.width,height:theme.height,fill,stroke:'white','stroke-width':3});svg.append(background);
+      const rgb=fill.slice(1).match(/../g).map(value=>parseInt(value,16)),ink=(rgb[0]*299+rgb[1]*587+rgb[2]*114)/1000>150?'#172b48':'#fff';
+      const header=Math.min(28,theme.height*.25);label({...theme,height:header},theme.name,ink,11,true);
+      for(const program of tileBudget(theme.programs,theme.x+5,theme.y+header,Math.max(0,theme.width-10),Math.max(0,theme.height-header-5))){
+        const rect=el('rect',{x:program.x,y:program.y,width:program.width,height:program.height,fill:'white','fill-opacity':.18,stroke:fill,'stroke-width':1,tabindex:0,role:'img','aria-label':`${theme.name} — ${program.name} : ${money.format(program.amount)}`});
+        rect.append(el('title',{},`${theme.name} — ${program.name} : ${money.format(program.amount)}`));
+        const show=event=>showTooltip(event,{x:program.name,total},theme.name,program.amount,key);rect.addEventListener('pointerenter',show);rect.addEventListener('pointermove',show);rect.addEventListener('focus',show);rect.addEventListener('pointerleave',()=>tooltip.hidden=true);rect.addEventListener('blur',()=>tooltip.hidden=true);svg.append(rect);
+        label(program,program.name,ink,Math.max(10,Math.min(18,Math.sqrt(program.width*program.height)/10)));
+      }
+    }
+  }
+  function drawChart(key,view,target={}){if(key==='themeTotal'){drawThemeTreemap(target);return;}const cfg=charts[key],section=$(cfg.section),plot=target.plot||$('.plot',section),{rows,cats}=view,natureStructure=key==='structure'&&view.natureSeries,seriesKey=natureStructure?'nature':key==='structure'?'annualGp':key;plot.replaceChildren();if(!target.zoom&&!target.embed)$('.metric',section).textContent=money.format(rows.reduce((s,r)=>s+r.total,0));renderLegend(seriesKey,cats,section,target.legend,target.seriesSelection||(natureStructure?filtersFor(key):null),target.onLegendToggle||(natureStructure?value=>toggleLegendValue('structure',value):null));
     const width=Math.max(320,plot.clientWidth||app.clientWidth),height=target.zoom?(key==='structure'?700:620):(key==='structure'?500:420),margin={top:20,right:18,bottom:key==='structure'?175:48,left:76},innerW=width-margin.left-margin.right,innerH=height-margin.top-margin.bottom,svg=el('svg',{viewBox:`0 0 ${width} ${height}`,role:'img','aria-label':cfg.title});plot.append(svg);
     if(!rows.length||!cats.length){if(!target.zoom&&!target.embed)detailTable(key,null,cats,false);svg.append(el('text',{x:width/2,y:height/2,'text-anchor':'middle'},'Aucune donnée pour cette sélection.'));return;}
     if(!target.zoom&&!target.embed)detailTable(key,rows[0],cats,false);

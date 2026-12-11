@@ -30,3 +30,9 @@ Dans la vue 3 **Total par structure**, les segments représentent les natures de
 ### Vérification du graphique par structure
 
 Le test `node tests/structure-natures.cjs` utilise Playwright (module Node.js à rendre disponible dans l’environnement) et Chromium (`/usr/bin/chromium` par défaut, surchargeable via `CHROMIUM_PATH`). Il vérifie les natures, le double-clic et l’accès clavier au détail des programmes, les filtres locaux, le zoom et la conservation des séries GP dans Synthèse. Il utilise uniquement des données fictives.
+
+### Total par thématique
+
+L’onglet **Total par thématique**, à côté de la vue annuelle, affiche une carte proportionnelle des programmes regroupés par thématique. Les couleurs sont celles de la légende annuelle. Il utilise les filtres communs ou ses filtres indépendants, une légende cliquable, des infobulles et le zoom existant. Le total à côté de Zoom additionne les montants filtrés. Les surfaces utilisent les montants nets positifs par couple thématique/programme ; un message précise la différence si des montants nets négatifs existent.
+
+Vérification : `node tests/theme-total.cjs`, avec les mêmes prérequis Playwright et Chromium que le test de la vue par structure. Les données du test sont fictives.

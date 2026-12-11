@@ -1,0 +1,38 @@
+const {chromium}=require('playwright');
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:1280,height:1100}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://budget.test/**',r=>r.fulfill({contentType:'text/html',body:fs.readFileSync('src/grist-widget.html','utf8')}));
+ await page.route('https://docs.getgrist.com/**',r=>r.fulfill({body:''}));
+ await page.addInitScript(()=>window.grist={ready(){},mapColumn(){},onOptions(){},onRecords(cb){window.receive=cb;}});
+ await page.goto('https://budget.test/');
+ const data=[['Recherche à impact','GPR BRAIN',600],['Recherche à impact','GPR LIGHT',200],['Contributions','Contributions UB',300],['Fonds','Fonds développement',100]].map(([theme,program,amount],i)=>({theme,program,amount,year:i===1?2026:2025,gp:'GP',structure:'Structure',nature:'PRS'}));
+ await page.evaluate(rows=>receive(rows),data);
+ await page.locator('[data-tab="theme"]').click();
+ const colors=await page.locator('#theme .legend .swatch').evaluateAll(nodes=>nodes.map(node=>node.style.background));
+ await page.locator('[data-tab="themeTotal"]').click();
+ assert.match(await page.locator('#theme-total .metric').innerText(),/1.?200,00/);
+ assert.deepEqual(await page.locator('#theme-total .legend .swatch').evaluateAll(nodes=>nodes.map(node=>node.style.background)),colors);
+ const tiles=page.locator('#theme-total rect[role="img"]');assert.equal(await tiles.count(),4);
+ const areas=await tiles.evaluateAll(nodes=>nodes.map(n=>({label:n.getAttribute('aria-label'),area:Number(n.getAttribute('width'))*Number(n.getAttribute('height'))})));
+ assert.ok(Math.abs(areas.find(x=>x.label.includes('GPR BRAIN')).area/areas.find(x=>x.label.includes('GPR LIGHT')).area-3)<.001);
+ await tiles.first().hover();assert.equal(await page.locator('#tooltip').isVisible(),true);
+ await page.locator('#theme-total [data-zoom]').click();assert.equal(await page.locator('#zoom-plot rect[role="img"]').count(),4);assert.match(await page.locator('#zoom-title').innerText(),/1.?200,00/);
+ await page.locator('#zoom-legend button').filter({hasText:'Fonds'}).click();assert.equal(await page.locator('#zoom-plot rect[role="img"]').count(),3);
+ await page.locator('#close-zoom').click();assert.match(await page.locator('#theme-total .metric').innerText(),/1.?100,00/);
+ await page.locator('[data-tab="theme"]').click();assert.equal(await page.locator('#theme .legend button[aria-pressed="true"]').count(),3);
+ await page.locator('[data-tab="themeTotal"]').click();
+ await page.reload();await page.evaluate(rows=>receive(rows),data);await page.locator('[data-tab="themeTotal"]').click();assert.match(await page.locator('#theme-total .metric').innerText(),/1.?100,00/);
+ await page.locator('#theme-total .legend button').filter({hasText:'Fonds'}).click();
+ await page.mouse.move(0,0);
+ await page.screenshot({path:'/workspace/total-thematique.png',fullPage:true});
+ await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.locator('#theme-total rect[role="img"]').count(),4);
+ // No records and negative net amounts must not break the treemap.
+ await page.evaluate(rows=>receive(rows),data.map(row=>({...row,amount:-row.amount})));
+ assert.match(await page.locator('#theme-total .plot').innerText(),/Aucune donnée positive/);
+ assert.deepEqual(errors,[]);await browser.close();console.log('Theme total: OK');
+})().catch(e=>{console.error(e);process.exit(1)});
