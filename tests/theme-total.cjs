@@ -78,6 +78,20 @@ const assert=require('node:assert/strict');
  await page.locator('[data-radial="structure"]').click();
  await page.locator('[data-tab="themeTotal"]').click();
  await page.locator('[data-radial="themeTotal"]').click();
+ // Both radial views wrap theme headings and outer labels, also in zoom.
+ const longData=data.map((row,i)=>({...row,theme:'Recherche interdisciplinaire et exploratoire à impact',program:row.program+' programme interdisciplinaire de recherche',structure:'Structure organisationnelle de recherche '+(i%2)}));
+ await page.evaluate(rows=>receive(rows),longData);
+ await page.getByRole('button',{name:'Tout sélectionner (sauf années)',exact:true}).click();
+ for(const [key,section] of [['themeTotal','#theme-total'],['structure','#structure']]){
+   await page.locator(`[data-tab="${key}"]`).click();await page.locator(`[data-radial="${key}"]`).click();
+   assert.equal(await page.locator(`${section} .plot g:not([role]) text tspan`).count(),2);
+   assert.equal(await page.locator(`${section} g[role="img"]`).first().locator('text tspan').count(),2);
+   const leaf=page.locator(`${section} g[role="img"]`).first();assert.match(await leaf.getAttribute('aria-label'),/recherche/);
+   await page.locator(`${section} [data-zoom]`).click();
+   assert.equal(await page.locator('#zoom-plot g[role="img"]').first().locator('text tspan').count(),2);
+   await page.locator('#close-zoom').click();await page.locator(`[data-radial="${key}"]`).click();
+ }
+ await page.locator('[data-tab="themeTotal"]').click();
  // No records and negative net amounts must not break the treemap.
  await page.evaluate(rows=>receive(rows),data.map(row=>({...row,amount:-row.amount})));
  assert.match(await page.locator('#theme-total .plot').innerText(),/Aucune donnée positive/);
