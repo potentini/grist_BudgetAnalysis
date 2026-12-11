@@ -44,3 +44,5 @@ Les vues **Total par thématique** et **Total par structure** proposent **Vue ra
 Dans la carte de surfaces, un double-clic sur une thématique ou un de ses programmes isole cette thématique. **Rétablir les thématiques** restaure la sélection antérieure, sans modifier les autres filtres. Ce retour est disponible également dans le zoom ; la sélection antérieure est conservée pendant la session.
 
 Les arbres radiaux commencent à gauche et se lisent dans le sens horaire : branches classées par total décroissant, puis éléments de chaque branche par montant décroissant. Les égalités sont départagées par libellé.
+
+Les vues radiales ajustent leur diamètre au nombre de feuilles et à la longueur mesurée des libellés. Les noms des thématiques suivent les branches et gardent un espace avant les points ; le cadrage supprime les marges vides. Les grands diagrammes restent défilables pour préserver la lisibilité.

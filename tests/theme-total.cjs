@@ -39,6 +39,20 @@ const assert=require('node:assert/strict');
  await page.setViewportSize({width:1280,height:1100});
  await page.locator('[data-radial="themeTotal"]').click();
  assert.equal(await page.locator('#theme-total g[role="img"]').count(),4);
+ const compact=await page.locator('#theme-total .plot svg').evaluate(svg=>{
+   const circles=[...svg.querySelectorAll('circle')];
+   const headings=[...svg.querySelectorAll('g:not([role]) text')];
+   return {width:svg.getBoundingClientRect().width,clear:headings.every(label=>{
+     const box=label.getBBox(),inverse=label.getCTM().inverse();
+     return circles.every(circle=>{const point=new DOMPoint(Number(circle.getAttribute('cx')),Number(circle.getAttribute('cy'))).matrixTransform(inverse);
+       const dx=Math.max(box.x-point.x,0,point.x-box.x-box.width),dy=Math.max(box.y-point.y,0,point.y-box.y-box.height);
+       return Math.hypot(dx,dy)>Number(circle.getAttribute('r'));
+     });
+   })};
+ });
+ assert.ok(compact.width<760,'Sparse radial diagram no longer fills a fixed large square');
+ assert.ok(compact.clear,'Theme labels stay clear of branch points');
+
  const radialLabels=await page.locator('#theme-total g[role="img"]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')));
  assert.match(radialLabels[0],/GPR BRAIN/);assert.match(radialLabels[1],/GPR LIGHT/);
  assert.match(radialLabels[2],/Contributions UB/);
