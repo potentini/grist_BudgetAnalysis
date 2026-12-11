@@ -56,7 +56,7 @@ Les barres radiales utilisent une amplitude maximale de 108 pixels (trois fois l
 Dans Synthèse, **Budget et diffusion** ouvre une seule table triable accompagnée de deux graphiques :
 
 1. Budget sur X et diffusion effective (%) sur Y. La case **Échelle logarithmique en X** ne concerne que cet axe budgétaire.
-2. En bas, couverture réelle (%) sur X et diffusion effective (%) sur Y, avec des axes linéaires de 0 à 100 %, de même unité physique. La diagonale à 45° représente des parts égales entre les bénéficiaires. Les centres des points restent sur ou sous cette ligne. Le diamètre des bulles est proportionnel au budget ; une croix repère le centre même pour les très petits montants. Les programmes superposés restent consultables dans la table.
+2. En bas, couverture réelle (%) sur X et diffusion effective (%) sur Y, avec des axes linéaires de 0 à 100 %, de même unité physique. La diagonale à 45° représente des parts égales entre les bénéficiaires. Les centres des points restent sur ou sous cette ligne. La surface des bulles pleines est proportionnelle au budget : un budget double produit une surface double (rayon multiplié par √2). Il n’y a plus de croix centrale. La légende de taille utilise la même échelle ; les montants exacts sont disponibles au survol et au clavier. Les programmes superposés restent consultables dans la table.
 
 La table conserve budget, nombre de structures effectives, bénéficiaires/référence, couverture (%), diffusion effective (%) et montant ND, avec les libellés Programme, GP et Thématique principale. Le tri est numérique pour les indicateurs, croissant/décroissant par en-tête, avec les valeurs non calculables en dernier. Les tris sont mémorisés avec la vue.
 
