@@ -48,3 +48,5 @@ Les arbres radiaux commencent à gauche et se lisent dans le sens horaire : bran
 Les vues radiales ajustent leur diamètre au nombre de feuilles et à la longueur mesurée des libellés. Les noms des thématiques suivent les branches et gardent un espace avant les points ; le cadrage supprime les marges vides. Les grands diagrammes restent défilables pour préserver la lisibilité.
 
 Les libellés radiaux dépassant 120 pixels passent sur deux lignes équilibrées, de préférence entre les mots. Cela concerne les thématiques et les libellés extérieurs (programmes ou structures), dans la vue normale et le zoom. Le diamètre est recalculé avec la largeur des lignes et leur espacement.
+
+Les barres radiales utilisent une amplitude maximale de 108 pixels (trois fois la longueur initiale), avec une échelle linéaire commune au diagramme. Les rapports entre montants sont conservés.
