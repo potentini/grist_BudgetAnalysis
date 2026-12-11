@@ -36,3 +36,9 @@ Le test `node tests/structure-natures.cjs` utilise Playwright (module Node.js à
 L’onglet **Total par thématique**, à côté de la vue annuelle, affiche une carte proportionnelle des programmes regroupés par thématique. Les couleurs sont celles de la légende annuelle. Il utilise les filtres communs ou ses filtres indépendants, une légende cliquable, des infobulles et le zoom existant. Le total à côté de Zoom additionne les montants filtrés. Les surfaces utilisent les montants nets positifs par couple thématique/programme ; un message précise la différence si des montants nets négatifs existent.
 
 Vérification : `node tests/theme-total.cjs`, avec les mêmes prérequis Playwright et Chromium que le test de la vue par structure. Les données du test sont fictives.
+
+### Alternatives radiales et isolation
+
+Les vues **Total par thématique** et **Total par structure** proposent **Vue radiale** entre le montant et Zoom. Le premier arbre regroupe les programmes par thématique ; le second regroupe les montants des thématiques par structure. Les longueurs des barres sont proportionnelles aux montants nets (les négatifs sont atténués), avec les couleurs des thématiques. Les modes choisis sont mémorisés dans le navigateur. Les filtres et le zoom restent actifs.
+
+Dans la carte de surfaces, un double-clic sur une thématique ou un de ses programmes isole cette thématique. **Rétablir les thématiques** restaure la sélection antérieure, sans modifier les autres filtres. Ce retour est disponible également dans le zoom ; la sélection antérieure est conservée pendant la session.

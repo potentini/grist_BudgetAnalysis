@@ -31,6 +31,28 @@ const assert=require('node:assert/strict');
  await page.screenshot({path:'/workspace/total-thematique.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});
  assert.equal(await page.locator('#theme-total rect[role="img"]').count(),4);
+ // Isolation from a program tile applies to the whole theme and can be undone.
+ await page.locator('#theme-total rect[role="img"]').first().dblclick();
+ assert.equal(await page.locator('#theme-total .legend button[aria-pressed="true"]').count(),1);
+ await page.locator('#restore-themes').click();
+ assert.equal(await page.locator('#theme-total .legend button[aria-pressed="true"]').count(),3);
+ await page.setViewportSize({width:1280,height:1100});
+ await page.locator('[data-radial="themeTotal"]').click();
+ assert.equal(await page.locator('#theme-total g[role="img"]').count(),4);
+ await page.locator('#theme-total [data-zoom]').click();
+ assert.equal(await page.locator('#zoom-plot g[role="img"]').count(),4);
+ await page.locator('#close-zoom').click();
+ await page.mouse.move(0,0);
+ await page.screenshot({path:'/workspace/budget-radial-programmes.png',fullPage:true});
+ await page.locator('[data-tab="structure"]').click();
+ await page.locator('[data-radial="structure"]').click();
+ assert.equal(await page.locator('#structure g[role="img"]').count(),3);
+ await page.locator('#structure [data-zoom]').click();
+ assert.equal(await page.locator('#zoom-plot g[role="img"]').count(),3);
+ await page.locator('#close-zoom').click();
+ await page.locator('[data-radial="structure"]').click();
+ await page.locator('[data-tab="themeTotal"]').click();
+ await page.locator('[data-radial="themeTotal"]').click();
  // No records and negative net amounts must not break the treemap.
  await page.evaluate(rows=>receive(rows),data.map(row=>({...row,amount:-row.amount})));
  assert.match(await page.locator('#theme-total .plot').innerText(),/Aucune donnée positive/);
