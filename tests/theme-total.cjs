@@ -51,6 +51,7 @@ const assert=require('node:assert/strict');
  await page.locator('[data-tab="structure"]').click();
  await page.locator('[data-radial="structure"]').click();
  await page.evaluate(rows=>receive(rows),[...data,{...data[0],structure:'Structure B',amount:900}]);
+ await page.getByRole('button',{name:'Tout sélectionner (sauf années)',exact:true}).click();
  const structureLabels=await page.locator('#structure g[role="img"]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('aria-label')));
  assert.match(structureLabels[0],/Recherche à impact — Structure B/);
  assert.match(structureLabels[1],/Recherche à impact — Structure/);
