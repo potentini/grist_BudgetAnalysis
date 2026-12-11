@@ -72,3 +72,9 @@ Le navigateur conserve automatiquement l’onglet actif, les filtres communs et 
 Cette mémoire est locale au navigateur et à l’adresse du widget (hors paramètres de requête) : elle reste disponible après rechargement ou navigation, mais n’est pas synchronisée entre utilisateurs ou appareils et dépend de l’autorisation du stockage local. Aucune ligne budgétaire ni aucun montant n’est enregistré dans cet état d’interface.
 
 Test : `node tests/persistence.cjs`, avec les mêmes prérequis que les autres tests.
+
+### Comparer dispersion et diffusion effective
+
+La fenêtre **Budget et dispersion** conserve sa première analyse et ajoute en seconde partie le **taux de diffusion effective des moyens** : `100 × structures effectives / N`, soit `100 / (N × Σ parts²)`. Les deux graphiques et tables suivent les mêmes filtres de Synthèse, type de structure, thématiques de légende et mode linéaire/logarithmique. Le budget, les montants nets positifs par structure et le périmètre N sont communs aux deux calculs. Une répartition égale entre la moitié des structures donne 50 % ; entre toutes, 100 % ; sur une seule, 100/N %. ND est exclu des parts. Sans affectation positive, l’indice est non calculable ; avec N = 1, la diffusion vaut 100 % sans permettre de comparer la diversité, tandis que la dispersion reste ND.
+
+Les deux tables sont triables par en-tête : indicateurs, budget, nombre de structures ou libellés. Un second clic inverse le sens. Le tri est numérique pour les montants et indices, place les indices non calculables en dernier et reste indépendant pour chaque table. Les tris sont mémorisés avec la vue. La table complète permet de retrouver les programmes dont les points se superposent.
