@@ -41,7 +41,7 @@ Vérification : `node tests/theme-total.cjs`, avec les mêmes prérequis Playwri
 
 Les vues **Total par thématique** et **Total par structure** proposent **Vue radiale** entre le montant et Zoom. Le premier arbre regroupe les programmes par thématique ; le second regroupe les structures par thématique : thématiques au centre, structures à l’extérieur. Les longueurs des barres sont proportionnelles aux montants nets (les négatifs sont atténués), avec les couleurs des thématiques. Les modes choisis sont mémorisés dans le navigateur. Les filtres et le zoom restent actifs.
 
-Dans la carte de surfaces, un double-clic sur une thématique ou un de ses programmes isole cette thématique. **Rétablir les thématiques** restaure la sélection antérieure, sans modifier les autres filtres. Ce retour est disponible également dans le zoom ; la sélection antérieure est conservée pendant la session.
+Dans la carte de surfaces, un double-clic sur une thématique ou un de ses programmes isole cette thématique. **Rétablir les thématiques** restaure la sélection antérieure, sans modifier les autres filtres. Ce retour est disponible également dans le zoom ; la sélection antérieure est mémorisée dans le navigateur.
 
 Les arbres radiaux commencent à gauche et se lisent dans le sens horaire : branches classées par total décroissant, puis éléments de chaque branche par montant décroissant. Les égalités sont départagées par libellé.
 
@@ -63,4 +63,12 @@ L’analyse masque les programmes sans budget net positif (au moins un demi-cent
 
 Le filtre **Type de structure** propose Toutes les structures, Départements, Pôles et directions, et Collèges et instituts (autres). La classification provisoire ignore casse, accents et espaces initiaux : préfixe département(s), préfixe direction(s) ou pôle(s), puis tous les autres libellés hors ND. La liste classée est consultable dans **Méthode de calcul**. Ce classement n’est pas encore une catégorie métier validée ni un champ mappé. Le choix recalcule budget, couverture et dispersion dans la catégorie ; ND ne participe qu’au budget du mode Toutes les structures.
 
-Dans **Budget et dispersion**, cliquer une thématique dans la légende masque ou réaffiche les programmes dont elle est la thématique principale, dans le nuage et la table. Les entrées décochées restent disponibles et grisées. Le filtre est propre à cette analyse, conserve les budgets et indices des programmes visibles et reste actif à la réouverture pendant la session.
+Dans **Budget et dispersion**, cliquer une thématique dans la légende masque ou réaffiche les programmes dont elle est la thématique principale, dans le nuage et la table. Les entrées décochées restent disponibles et grisées. Le filtre est propre à cette analyse, conserve les budgets et indices des programmes visibles et est mémorisé dans le navigateur, y compris après rechargement.
+
+### Mémorisation de la vue
+
+Le navigateur conserve automatiquement l’onglet actif, les filtres communs et indépendants, les modes radiaux ou empilés/groupés, les années de référence et la nature de Synthèse, ainsi que l’échelle logarithmique, le type de structure et les thématiques masquées dans Budget et dispersion. Une fenêtre de zoom ou d’analyse ouverte est restaurée à la réception des données ; une fenêtre fermée reste fermée. Le retour après isolation d’une thématique est également conservé. Les choix sont relus et rapprochés des valeurs encore disponibles dans les données.
+
+Cette mémoire est locale au navigateur et à l’adresse du widget (hors paramètres de requête) : elle reste disponible après rechargement ou navigation, mais n’est pas synchronisée entre utilisateurs ou appareils et dépend de l’autorisation du stockage local. Aucune ligne budgétaire ni aucun montant n’est enregistré dans cet état d’interface.
+
+Test : `node tests/persistence.cjs`, avec les mêmes prérequis que les autres tests.
