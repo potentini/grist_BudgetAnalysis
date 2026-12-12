@@ -11,7 +11,12 @@
     .filter-toolbar{display:flex;justify-content:flex-end;margin:6px 0}.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.synthesis-export-status{color:var(--muted);font-size:12px;max-width:240px}.synthesis-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto;gap:20px 26px;align-items:start}.synthesis-card{min-width:0;border-top:1px solid var(--line);padding:12px 0}.synthesis-card h2{font-size:17px;font-weight:550;margin:0 0 8px}.synthesis-card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.synthesis-card-heading h2{margin:0 0 8px}.synthesis-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.synthesis-controls label{font-weight:550}.synthesis-controls select{max-width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:5px;background:var(--surface);color:var(--ink)}.synthesis-annual{grid-column:1;grid-row:1}.synthesis-program-card{grid-column:2;grid-row:1/span 2;align-self:stretch;display:flex;flex-direction:column;min-height:0;max-height:100%;overflow:hidden}.synthesis-programs{flex:1 1 0;height:0;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:4px 8px}.synthesis-program-item{border-bottom:1px solid var(--line);padding:1px 0 2px}.synthesis-program-item:last-child{border:0}.synthesis-program-item h3{font-size:12px;margin:0 0 1px}.synthesis-program-item .plot{min-height:0}.synthesis-program-item .plot svg{min-width:0}.synthesis-program-item .plot text{font-size:9px}.synthesis-structure{grid-column:1;grid-row:2;max-width:100%}.synthesis-structure .plot{min-height:330px}@media(max-width:800px){.synthesis-grid{grid-template-columns:1fr;grid-template-rows:auto}.synthesis-annual,.synthesis-program-card,.synthesis-structure{grid-column:1;grid-row:auto}.synthesis-program-card{min-height:0;max-height:none}.synthesis-programs{flex:auto;height:360px;min-height:200px}}
     @media(max-width:680px){main{padding:16px 13px 24px}h1{font-size:22px}.filters{grid-template-columns:1fr;gap:2px}.chart-heading{align-items:flex-start;flex-direction:column;gap:2px}.metric{font-size:15px}.plot{min-height:230px}}
     .tooltip{z-index:25}.tooltip-total{border-top:1px solid var(--line);padding-top:5px;font-weight:600}
-  </style>
+    .plot:has(> svg[data-radial-fit]) { min-height:0; overflow:hidden; overflow-anchor:none; }
+  .zoom-panel:has(#zoom-plot > svg[data-radial-fit]) { overflow:hidden; }
+  .zoom-panel:has(#zoom-plot > svg[data-radial-fit]) .zoom-heading { flex-shrink:0; }
+  .chart-section:has(.plot > svg[data-radial-fit]) > .legend,
+  .zoom-panel:has(#zoom-plot > svg[data-radial-fit]) .zoom-legend { max-height:25vh; overflow:auto; }
+</style>
 </head>
 <body>
 <main id="app">
@@ -190,24 +195,50 @@
     node.replaceChildren();lines.forEach((line,index)=>node.append(el('tspan',{x,y:y+(index-(lines.length-1)/2)*12},line)));
     node.setAttribute('aria-label',value);
   }
+  function fitRadialPlot(svg){
+    if(!svg.isConnected||!svg.getClientRects().length)return;
+    const plot=svg.parentElement,box=plot.getBoundingClientRect(),view=svg.viewBox.baseVal,viewportBottom=(window.visualViewport?.offsetTop||0)+(window.visualViewport?.height||innerHeight),legend=plot===zoomPlot?zoomLegend:$('.legend',plot.parentElement);
+    const width=Math.max(1,Math.min(plot.clientWidth,innerWidth-Math.max(0,box.left)-8));
+    const height=plot===zoomPlot?Math.max(1,plot.clientHeight):Math.max(1,viewportBottom-Math.max(0,box.top)-(legend?.getBoundingClientRect().height||0)-24);
+    // Small rendered text can have slightly different glyph bounds after scaling.
+    for(let attempt=0;attempt<4;attempt++){
+      const scale=Math.min(width/view.width,height/view.height);
+      svg.style.width=`${view.width*scale}px`;svg.style.height=`${view.height*scale}px`;
+      const bounds=svg.getBBox();
+      if(bounds.x>=view.x&&bounds.y>=view.y&&bounds.x+bounds.width<=view.x+view.width&&bounds.y+bounds.height<=view.y+view.height)break;
+      const padding=Math.max(12,2/scale),left=Math.min(view.x,bounds.x)-padding,top=Math.min(view.y,bounds.y)-padding,right=Math.max(view.x+view.width,bounds.x+bounds.width)+padding,bottom=Math.max(view.y+view.height,bounds.y+bounds.height)+padding;
+      svg.setAttribute('viewBox',`${left} ${top} ${right-left} ${bottom-top}`);
+    }
+    const finalScale=Math.min(width/view.width,height/view.height);svg.style.width=`${view.width*finalScale}px`;svg.style.height=`${view.height*finalScale}px`;
+  }
+  function finishRadialPlot(svg){
+    const bounds=svg.getBBox(),padding=12;
+    svg.setAttribute('viewBox',`${bounds.x-padding} ${bounds.y-padding} ${bounds.width+padding*2} ${bounds.height+padding*2}`);
+    fitRadialPlot(svg);
+  }
+  let radialFitFrame=null;
+  function scheduleRadialFit(){if(radialFitFrame!==null)return;radialFitFrame=requestAnimationFrame(()=>{radialFitFrame=null;$$('svg[data-radial-fit]').forEach(fitRadialPlot);});}
+  window.addEventListener('scroll',scheduleRadialFit,{passive:true});
+  document.addEventListener('toggle',scheduleRadialFit,true);
+  window.visualViewport?.addEventListener('resize',scheduleRadialFit);
+  const radialResizeObserver=new ResizeObserver(scheduleRadialFit);
+  radialResizeObserver.observe(app);radialResizeObserver.observe(zoomPlot);
   function drawRadialBudget(key,target={}){
     const section=$(charts[key].section),plot=target.plot||$('.plot',section),rows=budgetRows(key),total=rows.reduce((sum,row)=>sum+row.amount,0),groups=new Map();
     for(const row of rows){const group=row.theme,leaf=key==='structure'?row.structure:row.program;if(!groups.has(group))groups.set(group,new Map());const leaves=groups.get(group);leaves.set(leaf,(leaves.get(leaf)||0)+row.amount);}
     const branches=[...groups].map(([name,leaves])=>({name,leaves:[...leaves].filter(([,amount])=>amount!==0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'fr'))})).filter(branch=>branch.leaves.length).map(branch=>({...branch,total:branch.leaves.reduce((sum,[,amount])=>sum+amount,0)})).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'fr'));
     $('.metric',section).textContent=money.format(total);if(target.zoom)$('#zoom-title').textContent=`${charts[key].title} — ${money.format(total)}`;
     const legend=target.legend||$('.legend',section);legend.replaceChildren();renderLegend('theme',dimensions.themes,section,legend,filtersFor(key),value=>{editableFiltersFor(key).themes.has(value)?editableFiltersFor(key).themes.delete(value):editableFiltersFor(key).themes.add(value);update();});
-    plot.replaceChildren();const measure=document.createElement('canvas').getContext('2d');measure.font='10px system-ui';const headingWidth=Math.max(0,...branches.map(branch=>Math.max(...radialLabelLines(branch.name,measure).map(line=>measure.measureText(line).width)))),count=branches.reduce((sum,b)=>sum+b.leaves.length,0),branchRadius=Math.max(headingWidth+24,count*11/(2*Math.PI),55),radius=Math.max(branchRadius+48,branches.reduce((sum,branch)=>sum+branch.leaves.reduce((n,[name])=>n+radialLabelLines(name,measure).length*12+2,0),0)/(2*Math.PI)),size=2*(radius+180),cx=size/2,cy=size/2,barMax=108,max=Math.max(1,...branches.flatMap(b=>b.leaves.map(([,amount])=>Math.abs(amount)))),svg=el('svg',{viewBox:`0 0 ${size} ${size}`,role:'img','aria-label':key==='structure'?'Structures par thématique — arbre radial':'Programmes par thématique — arbre radial'});
-    svg.style.minWidth='0';svg.style.maxWidth='none';svg.style.maxHeight='none';svg.style.height='auto';svg.style.margin='0 auto';plot.style.overflow='auto';plot.append(svg);
-    if(!count){svg.append(el('text',{x:cx,y:cy,'text-anchor':'middle'},'Aucune donnée pour cette sélection.'));return;}
+    plot.replaceChildren();const measure=document.createElement('canvas').getContext('2d');measure.font='10px system-ui';const headingWidth=Math.max(0,...branches.map(branch=>Math.max(...radialLabelLines(branch.name,measure).map(line=>measure.measureText(line).width)))),count=branches.reduce((sum,b)=>sum+b.leaves.length,0),branchRadius=Math.max(headingWidth+24,count*11/(2*Math.PI),55),radius=Math.max(branchRadius+48,branches.reduce((sum,branch)=>sum+branch.leaves.reduce((n,[name])=>n+radialLabelLines(name,measure).length*12+2,0),0)/(2*Math.PI)),size=2*(radius+180),cx=size/2,cy=size/2,barMax=108,max=Math.max(1,...branches.flatMap(b=>b.leaves.map(([,amount])=>Math.abs(amount)))),svg=el('svg',{viewBox:`0 0 ${size} ${size}`,role:'img','aria-label':key==='structure'?'Structures par thématique — arbre radial':'Programmes par thématique — arbre radial','data-radial-fit':''});
+    svg.style.minWidth='0';svg.style.minHeight='0';svg.style.maxWidth='100%';svg.style.maxHeight='none';svg.style.width='0px';svg.style.height='0px';svg.style.margin='0 auto';plot.style.overflow='hidden';plot.append(svg);
+    if(!count){svg.append(el('text',{x:cx,y:cy,'text-anchor':'middle'},'Aucune donnée pour cette sélection.'));finishRadialPlot(svg);return;}
     const point=(angle,r)=>[cx+Math.cos(angle)*r,cy+Math.sin(angle)*r];let index=0;
     for(const branch of branches){const angle=((index+(branch.leaves.length-1)/2)/count)*Math.PI*2-Math.PI,[bx,by]=point(angle,branchRadius),branchColor=color('theme',branch.name,0);svg.append(el('line',{x1:cx,y1:cy,x2:bx,y2:by,stroke:'#dbe3ee'}),el('circle',{cx:bx,cy:by,r:4,fill:branchColor}));
       const headingLeft=Math.cos(angle)<0,headingGroup=el('g',{transform:`translate(${bx} ${by}) rotate(${angle*180/Math.PI})`}),heading=el('text',{x:headingLeft?10:-10,y:3,'text-anchor':headingLeft?'start':'end',fill:branchColor},branch.name);if(headingLeft)heading.setAttribute('transform','rotate(180)');heading.style.fontSize='10px';heading.style.fill=branchColor;wrapRadialLabel(heading,branch.name,measure);headingGroup.append(heading);svg.append(headingGroup);
       for(const [name,amount] of branch.leaves){const a=(index++/count)*Math.PI*2-Math.PI,[x,y]=point(a,radius),[mx,my]=point(a,radius*.7),theme=branch.name,fill=color('theme',theme,0),degrees=a*180/Math.PI,left=Math.cos(a)<0,group=el('g',{transform:`translate(${x} ${y}) rotate(${degrees})`,tabindex:0,role:'img','aria-label':`${branch.name} — ${name} : ${money.format(amount)}`});svg.append(el('path',{d:`M ${bx} ${by} Q ${mx} ${my} ${x} ${y}`,fill:'none',stroke:'#dbe3ee'}));const length=Math.abs(amount)/max*barMax;group.append(el('rect',{x:0,y:-3,width:Math.max(1,length),height:6,fill,opacity:amount<0?.45:1}));const text=el('text',{x:left?-length-5:length+5,y:4,transform:left?'rotate(180)':undefined,'text-anchor':left?'end':'start'},name);if(!left)text.removeAttribute('transform');text.setAttribute('text-anchor',left?'end':'start');text.style.fontSize='10px';text.style.fill=fill;wrapRadialLabel(text,name,measure);group.append(text);group.append(el('title',{},`${branch.name} — ${name} : ${money.format(amount)}`));const show=event=>showTooltip(event,{x:`${branch.name} — ${name}`,total},branch.name,amount,'themeTotal');group.addEventListener('pointerenter',show);group.addEventListener('click',show);group.addEventListener('focus',show);group.addEventListener('pointerleave',()=>tooltip.hidden=true);group.addEventListener('blur',()=>tooltip.hidden=true);svg.append(group);}
     }
     // Crop to the actual labels and bars instead of reserving an empty square.
-    const bounds=svg.getBBox(),padding=12;
-    svg.setAttribute('viewBox',`${bounds.x-padding} ${bounds.y-padding} ${bounds.width+padding*2} ${bounds.height+padding*2}`);
-    svg.style.width=`${Math.ceil(bounds.width+padding*2)}px`;
+    finishRadialPlot(svg);
   }
   // Split near half of the aggregate value along the longest side.
   // The resulting tiles keep exact proportional areas without another library.

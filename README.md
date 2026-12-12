@@ -45,7 +45,7 @@ Dans la carte de surfaces, un double-clic sur une thématique ou un de ses progr
 
 Les arbres radiaux commencent à gauche et se lisent dans le sens horaire : branches classées par total décroissant, puis éléments de chaque branche par montant décroissant. Les égalités sont départagées par libellé.
 
-Les vues radiales ajustent leur diamètre au nombre de feuilles et à la longueur mesurée des libellés. Les noms des thématiques suivent les branches et gardent un espace avant les points ; le cadrage supprime les marges vides. Les grands diagrammes restent défilables pour préserver la lisibilité.
+Les vues radiales ajustent leur diamètre au nombre de feuilles et à la longueur mesurée des libellés. Les noms des thématiques suivent les branches et gardent un espace avant les points ; le cadrage supprime les marges vides. Les diagrammes sont mis à l’échelle pour tenir intégralement dans la largeur et la hauteur disponibles de la fenêtre, même si les libellés deviennent petits.
 
 Les libellés radiaux dépassant 120 pixels passent sur deux lignes équilibrées, de préférence entre les mots. Cela concerne les thématiques et les libellés extérieurs (programmes ou structures), dans la vue normale et le zoom. Le diamètre est recalculé avec la largeur des lignes et leur espacement.
 
@@ -77,3 +77,7 @@ Le navigateur conserve automatiquement l’onglet actif, les filtres communs et 
 Cette mémoire est locale au navigateur et à l’adresse du widget (hors paramètres de requête) : elle reste disponible après rechargement ou navigation, mais n’est pas synchronisée entre utilisateurs ou appareils et dépend de l’autorisation du stockage local. Aucune ligne budgétaire ni aucun montant n’est enregistré dans cet état d’interface.
 
 Test : `node tests/persistence.cjs`, avec les mêmes prérequis que les autres tests.
+
+Les deux vues radiales, normales et agrandies, utilisent la plus grande échelle qui conserve tout le diagramme visible dans la fenêtre. La place des titres et légendes est prise en compte ; aucun minimum de taille ne force un débordement. Le cadrage est recalculé au redimensionnement, au défilement et à l’ouverture des filtres. En zoom, les légendes très longues disposent de leur propre zone de défilement pour préserver l’espace du diagramme. Les vues classiques gardent leur fonctionnement habituel.
+
+Test : `node tests/radial-fitting.cjs` (mêmes prérequis Chromium/Playwright), avec 160 éléments et libellés longs, sur ordinateur, tablette et mobile, en portrait et paysage.
