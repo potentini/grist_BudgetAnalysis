@@ -98,6 +98,11 @@ Test : `node tests/standalone.cjs` (mêmes prérequis que les autres tests). Il 
 
 ### Nature facultative
 
-Le champ **Nature** est facultatif dans le mapping Grist. Sans colonne disponible, ou en choisissant **Non mappé** dans le menu Mapping du widget, l’onglet **Budget par nature**, les filtres Nature et le sélecteur Nature de Synthèse sont masqués. Les autres vues prennent tous les montants du périmètre, sans filtre de nature implicite. Dans **Total par structure**, les segments représentent alors les GP ; le détail des programmes, les vues radiales et l’analyse de diffusion restent disponibles. Mapper de nouveau Nature réactive les contrôles correspondants.
+Le champ **Nature** est facultatif dans le mapping Grist. Sans colonne disponible, ou en choisissant **Non mappé** dans le menu Mapping du widget, le premier onglet devient **Budget annuel** et affiche une barre de total par exercice, sans ventilation ni légende Nature. Les filtres Nature et le sélecteur Nature de Synthèse sont masqués. Les autres vues prennent tous les montants du périmètre, sans filtre de nature implicite. Dans **Total par structure**, les segments représentent alors les GP ; le détail des programmes, les vues radiales et l’analyse de diffusion restent disponibles. Mapper de nouveau Nature réactive les contrôles correspondants.
 
 Test : `node tests/optional-nature.cjs`, avec les mêmes prérequis que les autres tests. Il vérifie l’absence de colonne, la désactivation explicite, le remapping, les totaux, les filtres de GP et le détail des programmes.
+
+
+Le mapping est enregistré dans les options du widget Grist (`fieldMapping`), sans copie dans le stockage local du navigateur. Le bouton Enregistrer attend la confirmation de l’API ; quand la relecture des options est disponible, il vérifie également la valeur enregistrée. Un refus ou une incohérence reste affiché dans le dialogue de mapping. Les autres options du widget sont préservées. À l’ouverture, les options reçues de Grist font autorité, y compris depuis un autre navigateur.
+
+Test : `node tests/mapping-persistence.cjs`. Avec une API Grist simulée, il contrôle l’écriture et la relecture des options, la reprise dans un navigateur vierge, la conservation des autres options et les erreurs de sauvegarde. Il ne vérifie pas les droits d’un document Grist réel.

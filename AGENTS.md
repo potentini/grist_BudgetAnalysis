@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-The Grist custom widget is the standalone page `src/grist-widget.html`. `README.md` documents its Anthony2 source columns and Grist setup. Browser regression tests are `tests/structure-natures.cjs` , `tests/theme-total.cjs`, `tests/dispersion.cjs`, `tests/persistence.cjs`, `tests/radial-fitting.cjs`, `tests/radial-tooltip.cjs`, `tests/standalone.cjs`, and `tests/optional-nature.cjs`. No separate assets or build configuration exist yet. Keep future application code under `src/`, tests under `tests/` or beside their modules, and static files under `assets/`; update this section when the layout changes.
+The Grist custom widget is the standalone page `src/grist-widget.html`. `README.md` documents its Anthony2 source columns and Grist setup. Browser regression tests are `tests/structure-natures.cjs` , `tests/theme-total.cjs`, `tests/dispersion.cjs`, `tests/persistence.cjs`, `tests/radial-fitting.cjs`, `tests/radial-tooltip.cjs`, `tests/standalone.cjs`, `tests/optional-nature.cjs`, and `tests/mapping-persistence.cjs`. No separate assets or build configuration exist yet. Keep future application code under `src/`, tests under `tests/` or beside their modules, and static files under `assets/`; update this section when the layout changes.
 
 ## Build, Test, and Development
 
