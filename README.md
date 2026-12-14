@@ -94,3 +94,10 @@ Le bouton **Ouvrir dans une fenêtre** ouvre la vue actuelle sans le cadre de Gr
 Les données s’actualisent automatiquement tant que le widget d’origine reste ouvert. **Actualiser les données** permet aussi de les redemander. Après fermeture de la source, la dernière copie reste utilisable tant que la fenêtre autonome reste ouverte ; son rechargement nécessite de retrouver la source. Les filtres et la vue sont conservés dans la session de cette fenêtre, sans enregistrer les données budgétaires. Les données transitent directement entre les deux fenêtres, sans serveur supplémentaire ni montant dans l’URL. Si l’ouverture est bloquée, autorisez les fenêtres surgissantes pour le widget.
 
 Test : `node tests/standalone.cjs` (mêmes prérequis que les autres tests). Il couvre l’ouverture depuis une iframe, la reprise des filtres et du zoom d’analyse, l’indépendance des sélections, l’actualisation des données, le rechargement, le plein écran et la fermeture de la source.
+
+
+### Nature facultative
+
+Le champ **Nature** est facultatif dans le mapping Grist. Sans colonne disponible, ou en choisissant **Non mappé** dans le menu Mapping du widget, l’onglet **Budget par nature**, les filtres Nature et le sélecteur Nature de Synthèse sont masqués. Les autres vues prennent tous les montants du périmètre, sans filtre de nature implicite. Dans **Total par structure**, les segments représentent alors les GP ; le détail des programmes, les vues radiales et l’analyse de diffusion restent disponibles. Mapper de nouveau Nature réactive les contrôles correspondants.
+
+Test : `node tests/optional-nature.cjs`, avec les mêmes prérequis que les autres tests. Il vérifie l’absence de colonne, la désactivation explicite, le remapping, les totaux, les filtres de GP et le détail des programmes.
