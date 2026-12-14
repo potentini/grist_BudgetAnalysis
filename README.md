@@ -85,3 +85,12 @@ Test : `node tests/radial-fitting.cjs` (mêmes prérequis Chromium/Playwright), 
 Les infobulles des deux vues radiales affichent trois lignes dans cet ordre : libellé et montant de la feuille (programme ou structure), libellé et total de la thématique parente, puis total de toutes les thématiques sélectionnées. La première ligne ne répète pas la thématique. Les montants suivent les filtres de la vue, y compris les légendes, et conservent les montants négatifs. Le même affichage est disponible au survol, au clic et au clavier, dans la vue normale et le zoom.
 
 Test : `node tests/radial-tooltip.cjs` (mêmes prérequis que les autres tests).
+
+
+### Fenêtre autonome et plein écran
+
+Le bouton **Ouvrir dans une fenêtre** ouvre la vue actuelle sans le cadre de Grist. Depuis le zoom ou l’analyse des programmes, utilisez **Fenêtre autonome** pour reprendre ce détail. La nouvelle fenêtre conserve les filtres et le mode d’affichage de départ ; ses modifications restent ensuite indépendantes de la vue dans Grist. Le bouton **Plein écran** utilise le plein écran du navigateur ; Échap permet d’en sortir.
+
+Les données s’actualisent automatiquement tant que le widget d’origine reste ouvert. **Actualiser les données** permet aussi de les redemander. Après fermeture de la source, la dernière copie reste utilisable tant que la fenêtre autonome reste ouverte ; son rechargement nécessite de retrouver la source. Les filtres et la vue sont conservés dans la session de cette fenêtre, sans enregistrer les données budgétaires. Les données transitent directement entre les deux fenêtres, sans serveur supplémentaire ni montant dans l’URL. Si l’ouverture est bloquée, autorisez les fenêtres surgissantes pour le widget.
+
+Test : `node tests/standalone.cjs` (mêmes prérequis que les autres tests). Il couvre l’ouverture depuis une iframe, la reprise des filtres et du zoom d’analyse, l’indépendance des sélections, l’actualisation des données, le rechargement, le plein écran et la fermeture de la source.

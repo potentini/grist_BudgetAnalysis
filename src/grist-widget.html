@@ -16,11 +16,22 @@
   .zoom-panel:has(#zoom-plot > svg[data-radial-fit]) .zoom-heading { flex-shrink:0; }
   .chart-section:has(.plot > svg[data-radial-fit]) > .legend,
   .zoom-panel:has(#zoom-plot > svg[data-radial-fit]) .zoom-legend { max-height:25vh; overflow:auto; }
+  #standalone-toolbar{position:fixed;inset:0 0 auto;z-index:30;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--surface);border-bottom:1px solid var(--line);font-size:12px}
+  #standalone-popup-status{position:fixed;bottom:8px;left:8px;max-width:calc(100vw - 16px);z-index:40;box-shadow:0 4px 20px #0002}
+  #standalone-connection,#standalone-message{color:var(--muted)}
+  body.standalone{padding-top:var(--standalone-toolbar-height,54px)}
+  body.standalone main{max-width:none;padding:8px 16px 16px}
+  body.standalone main>header,body.standalone .tabs,body.standalone .footer,body.standalone #status{display:none}
+  body.standalone #zoom-dialog{top:var(--standalone-toolbar-height,54px);padding:0;background:var(--surface)}
+  body.standalone .zoom-panel{width:100%;height:100%;max-height:100%;border:0;border-radius:0;box-shadow:none;padding:12px}
+  body.standalone:has(#zoom-dialog:not([hidden])) main{visibility:hidden;height:0;overflow:hidden;padding:0}
+  body.standalone #zoom-standalone{display:none}
 </style>
 </head>
 <body>
+<div id="standalone-toolbar" hidden><strong id="standalone-title">Graphique autonome</strong><span id="standalone-connection" aria-live="polite">Connexion à Grist…</span><button id="standalone-refresh" class="zoom-button" type="button">Actualiser les données</button><button id="standalone-fullscreen" class="zoom-button" type="button">Plein écran</button><span id="standalone-message" aria-live="polite"></span></div>
 <main id="app">
-  <header><div><p class="eyebrow">GRANDS PROGRAMMES <span id="version-tag" class="version-tag" title="Vérification de la version GitHub en cours">v vérification…</span></p><h1>Explorer le budget</h1><p class="method">Montants AE consommés ou positionnés fournis par la table source · agrégés par exercice, catégorie, GP et Structure bénéficiaire</p></div><div class="header-actions"><span id="synthesis-export-status" class="synthesis-export-status" aria-live="polite"></span><button id="export-synthesis" class="zoom-button" type="button" hidden>Exporter en PNG</button><button id="open-mapping" class="mapping-button" type="button">Mapping</button></div></header>
+  <header><div><p class="eyebrow">GRANDS PROGRAMMES <span id="version-tag" class="version-tag" title="Vérification de la version GitHub en cours">v vérification…</span></p><h1>Explorer le budget</h1><p class="method">Montants AE consommés ou positionnés fournis par la table source · agrégés par exercice, catégorie, GP et Structure bénéficiaire</p></div><div class="header-actions"><span id="synthesis-export-status" class="synthesis-export-status" aria-live="polite"></span><button id="export-synthesis" class="zoom-button" type="button" hidden>Exporter en PNG</button><button id="open-standalone" class="zoom-button" type="button">Ouvrir dans une fenêtre</button><button id="open-mapping" class="mapping-button" type="button">Mapping</button></div></header>
   <div id="status" class="status" role="status" aria-live="polite">Connexion à Grist…</div>
   <nav class="tabs" role="tablist" aria-label="Graphiques">
     <button id="tab-nature" type="button" role="tab" aria-selected="true" aria-controls="nature" tabindex="0" data-tab="nature">Budget par nature</button>
@@ -47,19 +58,21 @@
   </section>
   <footer class="footer"><h2>Données et méthode</h2><p>Source : table sélectionnée dans Grist. Chaque opération est agrégée par exercice, GP, programme, thématique, nature et structure avec le montant unique fourni par la table. Les graphiques 2 à 5 agrègent les natures sélectionnées; cochez uniquement Personnel (PRS) pour retrouver une vue centrée sur le personnel. « Non défini » est affiché sous ND. La structure affichée reprend la valeur fournie dans la source.</p></footer>
 </main>
+<div id="standalone-popup-status" class="status error" role="status" hidden></div>
 <div id="tooltip" class="tooltip" hidden></div>
 <div id="mapping-dialog" class="mapping-dialog" role="dialog" aria-modal="true" aria-labelledby="mapping-title" hidden>
   <section class="mapping-panel"><h2 id="mapping-title">Mapper les champs</h2><p class="mapping-note">Choisissez une colonne de la table sélectionnée pour chaque champ. Les correspondances connues sont suggérées automatiquement.</p><form id="mapping-form"><div id="mapping-fields" class="mapping-fields"></div><div class="mapping-actions"><button id="cancel-mapping" type="button">Annuler</button><button class="primary" type="submit">Enregistrer</button></div></form></section>
 </div>
-<div id="zoom-dialog" class="zoom-dialog" role="dialog" aria-modal="true" aria-labelledby="zoom-title" hidden><section class="zoom-panel"><div class="zoom-heading"><h2 id="zoom-title"></h2><button id="zoom-restore-themes" class="zoom-button" type="button" hidden>Rétablir les thématiques</button><button id="close-zoom" class="zoom-close" type="button">Fermer</button></div><div id="zoom-plot" class="zoom-plot plot"></div><div id="zoom-legend" class="zoom-legend legend"></div></section></div>
+<div id="zoom-dialog" class="zoom-dialog" role="dialog" aria-modal="true" aria-labelledby="zoom-title" hidden><section class="zoom-panel"><div class="zoom-heading"><h2 id="zoom-title"></h2><button id="zoom-restore-themes" class="zoom-button" type="button" hidden>Rétablir les thématiques</button><button id="zoom-standalone" class="zoom-button" type="button">Fenêtre autonome</button><button id="close-zoom" class="zoom-close" type="button">Fermer</button></div><div id="zoom-plot" class="zoom-plot plot"></div><div id="zoom-legend" class="zoom-legend legend"></div></section></div>
 <script>
 (()=>{
   'use strict';
+  const standaloneToken=new URL(location.href).searchParams.get('standalone'),isStandalone=!!standaloneToken;
   const fieldDefs=[
     ['gp','GP','Text'],['year','Exercice','Numeric'],['nature','Nature','Text'],
     ['amount','Montant unique','Numeric'],['structure','Structure','Text'],['theme','Thématique','Text'],['program','Programme','Text'],['status','Statut (facultatif)','Text']
   ];
-  if(window.grist?.mapColumn){for(const [id,label,type] of fieldDefs){try{grist.mapColumn(id,{label,type});}catch(_){}}}
+  if(!isStandalone&&window.grist?.mapColumn){for(const [id,label,type] of fieldDefs){try{grist.mapColumn(id,{label,type});}catch(_){}}}
   const $=(selector,root=document)=>root.querySelector(selector),$$=(selector,root=document)=>[...root.querySelectorAll(selector)];
   const app=$('#app'),status=$('#status'),tooltip=$('#tooltip'),zoomDialog=$('#zoom-dialog'),zoomPlot=$('#zoom-plot'),zoomLegend=$('#zoom-legend'),money=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:2}),compact=new Intl.NumberFormat('fr-FR',{notation:'compact',maximumFractionDigits:1});
   const natureNames={PRS:'Personnel',FCT:'Fonctionnement',INV:'Investissement'},natureColors={PRS:'#0072B2',FCT:'#E69F00',INV:'#009E73'};
@@ -77,11 +90,11 @@
   const mappingStorageKey=`atterrissage-gp-mapping-v1:${window.location.pathname}`;
   const themeBarModeStorageKey=`atterrissage-gp-theme-bar-mode-v1:${window.location.pathname}`;
   const viewStorageKey=`atterrissage-gp-view-v1:${window.location.pathname}`;
-  let savedView={};try{const value=JSON.parse(localStorage.getItem(viewStorageKey)||'{}');if(value&&value.version===1)savedView=value;}catch(_){}
+  let savedView={};try{const value=JSON.parse((isStandalone?sessionStorage.getItem(viewStorageKey+':'+standaloneToken):localStorage.getItem(viewStorageKey))||'{}');if(value&&value.version===1)savedView=value;}catch(_){}
   let restoreViewPending=true,zoomProgramContext=null;
   function persistView(){
     if(restoreViewPending)return;
-    try{localStorage.setItem(viewStorageKey,JSON.stringify({version:1,activeChart,synthesisYear,synthesisStructureYear,synthesisNature,radialModes,themeBarMode,dispersionLog,dispersionStructureType,dispersionHiddenThemes:[...dispersionHiddenThemes],analysisTableSorts,previousThemes:previousThemes===null?null:[...previousThemes],modal:zoomDialog.hidden?null:{key:zoomChartKey,source:zoomSource,mode:zoomMode,row:zoomRowX,program:zoomProgramContext}}));}catch(_){}
+    try{(isStandalone?sessionStorage:localStorage).setItem(isStandalone?viewStorageKey+':'+standaloneToken:viewStorageKey,JSON.stringify({version:1,activeChart,synthesisYear,synthesisStructureYear,synthesisNature,radialModes,themeBarMode,dispersionLog,dispersionStructureType,dispersionHiddenThemes:[...dispersionHiddenThemes],analysisTableSorts,previousThemes:previousThemes===null?null:[...previousThemes],modal:zoomDialog.hidden?null:{key:zoomChartKey,source:zoomSource,mode:zoomMode,row:zoomRowX,program:zoomProgramContext}}));}catch(_){}
   }
   function restoreView(){
     if(!restoreViewPending||!initialized)return;restoreViewPending=false;
@@ -97,9 +110,9 @@
     }
     persistView();
   }
-  function loadSavedFilters(){try{return JSON.parse(window.localStorage.getItem(filterStorageKey)||'null');}catch(_){return null;}}
+  function loadSavedFilters(){try{return JSON.parse((isStandalone?sessionStorage.getItem(filterStorageKey+':'+standaloneToken):localStorage.getItem(filterStorageKey))||'null');}catch(_){return null;}}
   function loadSavedMapping(){try{return JSON.parse(window.localStorage.getItem(mappingStorageKey)||'{}');}catch(_){return {};}}
-  function loadThemeBarMode(){try{return window.localStorage.getItem(themeBarModeStorageKey)==='grouped'?'grouped':'stacked';}catch(_){return 'stacked';}}
+  function loadThemeBarMode(){if(isStandalone)return 'stacked';try{return window.localStorage.getItem(themeBarModeStorageKey)==='grouped'?'grouped':'stacked';}catch(_){return 'stacked';}}
   let savedFilters=loadSavedFilters();
   let customMapping={},latestRecords=[];
   let entries=[],dimensions={groups:[],structures:[],themes:[],natures:[],years:[],programs:[]},active={groups:new Set(),structures:new Set(),themes:new Set(),natures:new Set(),years:new Set(),programs:new Set()},independent={annual:null,structure:null,annualGp:null,theme:null,themeTotal:null,synthesis:null},initialized=false,activeChart='nature',zoomChartKey=null,zoomRowX=null,zoomOpener=null,zoomMode=null,zoomSource=null,selectedStackSegment=null,selectedStackRect=null,synthesisYear=2025,synthesisStructureYear=2025,synthesisNature='PRS',synthesisStructureGroups=null,themeBarMode=loadThemeBarMode();
@@ -109,10 +122,10 @@
   function natureName(raw){const n=normalizeText(raw).toLocaleUpperCase('fr');const aliases={PERSONNEL:'PRS',FONCTIONNEMENT:'FCT',INVESTISSEMENT:'INV'};return aliases[n]||n;}
   function restoreSet(selection,previousOptions,currentOptions){if(!Array.isArray(selection))return new Set(currentOptions);const wasAll=Array.isArray(previousOptions)&&previousOptions.length===selection.length&&previousOptions.every(value=>selection.includes(value));const current=new Set(currentOptions);return new Set((wasAll?currentOptions:selection).filter(value=>current.has(value)));}
   function restoreFilters(unique){if(!savedFilters||savedFilters.version!==1)return false;const previous=savedFilters.dimensions||{};for(const key of Object.keys(unique))active[key]=restoreSet(savedFilters.active?.[key],previous[key],unique[key]);for(const key of filterKeys){const saved=savedFilters.independent?.[key];if(saved===null)independent[key]=null;else if(saved&&typeof saved==='object')independent[key]=Object.fromEntries(Object.keys(unique).map(dim=>[dim,restoreSet(saved[dim],previous[dim],unique[dim])]));}synthesisStructureGroups=restoreSet(savedFilters.synthesisStructureGroups,previous.groups,unique.groups);return true;}
-  function persistFilters(){try{const state={version:1,dimensions:Object.fromEntries(Object.keys(dimensions).map(key=>[key,dimensions[key]])),active:Object.fromEntries(Object.keys(active).map(key=>[key,[...active[key]]])),independent:Object.fromEntries(filterKeys.map(key=>[key,independent[key]===null?null:Object.fromEntries(Object.keys(dimensions).map(dim=>[dim,[...independent[key][dim]]]))])),synthesisStructureGroups:[...(synthesisStructureGroups||dimensions.groups)]};window.localStorage.setItem(filterStorageKey,JSON.stringify(state));savedFilters=state;}catch(_){}}
+  function persistFilters(){try{const state={version:1,dimensions:Object.fromEntries(Object.keys(dimensions).map(key=>[key,dimensions[key]])),active:Object.fromEntries(Object.keys(active).map(key=>[key,[...active[key]]])),independent:Object.fromEntries(filterKeys.map(key=>[key,independent[key]===null?null:Object.fromEntries(Object.keys(dimensions).map(dim=>[dim,[...independent[key][dim]]]))])),synthesisStructureGroups:[...(synthesisStructureGroups||dimensions.groups)]};(isStandalone?sessionStorage:localStorage).setItem(isStandalone?filterStorageKey+':'+standaloneToken:filterStorageKey,JSON.stringify(state));savedFilters=state;}catch(_){}}
   function setStatus(message,error=false){status.textContent=message;status.classList.toggle('error',error);}
   function parseRecords(records){
-    if(!Array.isArray(records)||!records.length){latestRecords=[];entries=[];setStatus('Aucune ligne reçue. Sélectionnez la table source dans le panneau Données de Grist.');render();return;}
+    if(!Array.isArray(records)||!records.length){latestRecords=[];entries=[];setStatus('Aucune ligne reçue. Sélectionnez la table source dans le panneau Données de Grist.');render();syncStandaloneWindows();return;}
     latestRecords=records;
     const sample=records[0],missing=fieldDefs.filter(([id])=>id!=='status'&&rowValue(sample,id)===undefined).map(([,label])=>label);
     if(missing.length){const received=Object.keys(sample).join(' · ');setStatus(`Colonnes introuvables dans les données reçues : ${missing.join(' · ')}. Champs reçus : ${received}`,true);return;}
@@ -122,7 +135,7 @@
     const unique={groups:[...new Set(entries.map(r=>r.gp))].sort((a,b)=>a.localeCompare(b,'fr')),structures:[...new Set(entries.map(r=>r.structure))].sort((a,b)=>a.localeCompare(b,'fr')),themes:[...new Set(entries.map(r=>r.theme))].sort((a,b)=>a.localeCompare(b,'fr')),natures:[...new Set(entries.map(r=>r.nature))].sort((a,b)=>a.localeCompare(b,'fr')),years:[...new Set(entries.map(r=>r.year))].sort((a,b)=>a-b),programs:[...new Set(entries.map(r=>r.program))].sort((a,b)=>a.localeCompare(b,'fr')),statuses:[...new Set(entries.map(r=>r.status).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'))};
     if(!initialized){active=Object.fromEntries(Object.keys(unique).map(key=>[key,new Set(unique[key])]));restoreFilters(unique);initialized=true;}else{for(const key of Object.keys(unique)){const hadSelection=active[key].size>0,allowed=new Set(unique[key]);active[key]=new Set([...active[key]].filter(x=>allowed.has(x)));if(hadSelection&&!active[key].size&&unique[key].length)active[key]=new Set(unique[key]);}for(const key of filterKeys)if(independent[key])for(const dim of Object.keys(unique)){const allowed=new Set(unique[dim]);independent[key][dim]=new Set([...independent[key][dim]].filter(x=>allowed.has(x)));}}
     const previousGroups=dimensions.groups;dimensions=unique;if(synthesisStructureGroups){const allowed=new Set(unique.groups);synthesisStructureGroups=new Set([...synthesisStructureGroups].filter(value=>allowed.has(value)));if(previousGroups.length){previousGroups.forEach(value=>allowed.delete(value));for(const value of allowed)synthesisStructureGroups.add(value);}}else synthesisStructureGroups=new Set(unique.groups);
-    const total=entries.reduce((sum,r)=>sum+r.amount,0);setStatus(`${entries.length.toLocaleString('fr-FR')} lignes · ${dimensions.statuses.length} statuts · ${dimensions.programs.length} programmes · ${dimensions.groups.length} GP · ${dimensions.structures.length} structures · ${dimensions.years.length} exercices · ${money.format(total)}${skipped?` · ${skipped} ligne(s) ignorée(s)`:''}`);persistFilters();render();
+    const total=entries.reduce((sum,r)=>sum+r.amount,0);setStatus(`${entries.length.toLocaleString('fr-FR')} lignes · ${dimensions.statuses.length} statuts · ${dimensions.programs.length} programmes · ${dimensions.groups.length} GP · ${dimensions.structures.length} structures · ${dimensions.years.length} exercices · ${money.format(total)}${skipped?` · ${skipped} ligne(s) ignorée(s)`:''}`);persistFilters();render();syncStandaloneWindows();
   }
   function filtersFor(key){return key==='nature'?active:(independent[key]||active);}
   function cloneFilters(filters){return Object.fromEntries(Object.keys(dimensions).map(k=>[k,new Set(filters[k])]));}
@@ -175,12 +188,12 @@
   function detailTable(key,row,cats,expand=true){const section=$(charts[key].section),box=$('.detail',section);box.replaceChildren();if(!row){box.textContent='Aucune valeur à afficher.';return;}const title=document.createElement('div');title.className='detail-total';title.textContent=`${key==='structure'?row.x:`${row.x} — Montant AE`} : ${money.format(row.total)}`;const table=document.createElement('table'),thead=document.createElement('thead'),tr=document.createElement('tr'),th1=document.createElement('th'),th2=document.createElement('th'),tbody=document.createElement('tbody');th1.textContent=key==='nature'||key==='structure'?'Nature':key==='annual'?'Structure':key==='theme'?'Thématique':'GP';th2.textContent='Montant (€)';tr.append(th1,th2);thead.append(tr);for(const cat of cats){const line=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td');a.textContent=key==='nature'||key==='structure'?(natureNames[cat]||cat):cat;b.textContent=money.format(row.values[cat]||0);line.append(a,b);tbody.append(line);}table.append(thead,tbody);box.append(title,table);if(expand)$('.chart-detail',section).open=true;}
   function shortStructureLabel(value){return(String(value).trim().match(/\([^)]*\)|\S+/g)||[]).map(word=>word.startsWith('(')&&word.endsWith(')')?word:word.slice(0,3)).join(' ');}
   const radialModes={structure:false,themeTotal:false};
-  try{const saved=JSON.parse(localStorage.getItem('budget-radial-modes')||'{}');for(const key of Object.keys(radialModes))radialModes[key]=saved[key]===true;}catch(_){}
+  try{if(!isStandalone){const saved=JSON.parse(localStorage.getItem('budget-radial-modes')||'{}');for(const key of Object.keys(radialModes))radialModes[key]=saved[key]===true;}}catch(_){}
   let previousThemes=null;
   function isolateTheme(theme){if(previousThemes===null)previousThemes=new Set(filtersFor('themeTotal').themes);editableFiltersFor('themeTotal').themes=new Set([theme]);tooltip.hidden=true;update();}
   function restoreThemes(){if(previousThemes===null)return;editableFiltersFor('themeTotal').themes=new Set([...previousThemes].filter(theme=>dimensions.themes.includes(theme)));previousThemes=null;update();}
   $('#restore-themes').addEventListener('click',restoreThemes);$('#zoom-restore-themes').addEventListener('click',restoreThemes);
-  for(const button of $$('[data-radial]'))button.addEventListener('click',()=>{const key=button.dataset.radial;radialModes[key]=!radialModes[key];try{localStorage.setItem('budget-radial-modes',JSON.stringify(radialModes));}catch(_){}render();});
+  for(const button of $$('[data-radial]'))button.addEventListener('click',()=>{const key=button.dataset.radial;radialModes[key]=!radialModes[key];try{if(!isStandalone)localStorage.setItem('budget-radial-modes',JSON.stringify(radialModes));}catch(_){}render();});
   function budgetRows(key){const f=filtersFor(key);return entries.filter(row=>f.groups.has(row.gp)&&f.programs.has(row.program)&&f.structures.has(row.structure)&&f.themes.has(row.theme)&&f.years.has(row.year)&&f.natures.has(row.nature));}
   function radialLabelLines(value,measure){
     const text=String(value).trim();if(measure.measureText(text).width<=120)return[text];
@@ -428,7 +441,7 @@
   function openZoom(key,event,rowX=null){$('#zoom-restore-themes').hidden=previousThemes===null||key!=='themeTotal';zoomSource=null;zoomChartKey=key;zoomRowX=rowX;zoomMode='bar';zoomOpener=event.currentTarget;zoomLegend.hidden=false;$('#zoom-title').textContent=`${charts[key].title}${rowX===null?'':` — ${rowX}`}`;zoomDialog.hidden=false;drawChart(key,zoomView(),{plot:zoomPlot,legend:zoomLegend,zoom:true});$('#close-zoom').focus();persistView();}
   function closeZoom(){zoomDialog.hidden=true;zoomSource=null;zoomChartKey=null;zoomRowX=null;zoomMode=null;zoomLegend.hidden=false;if(zoomOpener?.isConnected)zoomOpener.focus();zoomOpener=null;persistView();}
   $$('[data-zoom]').forEach(button=>button.addEventListener('click',event=>openZoom(button.dataset.zoom,event)));$$('[data-synthesis-zoom]').forEach(button=>button.addEventListener('click',event=>openSynthesisZoom(button.dataset.synthesisZoom,event)));
-  $('#theme-bar-mode').addEventListener('click',()=>{themeBarMode=themeBarMode==='stacked'?'grouped':'stacked';try{window.localStorage.setItem(themeBarModeStorageKey,themeBarMode);}catch(_){}render();});
+  $('#theme-bar-mode').addEventListener('click',()=>{themeBarMode=themeBarMode==='stacked'?'grouped':'stacked';try{!isStandalone&&window.localStorage.setItem(themeBarModeStorageKey,themeBarMode);}catch(_){}render();});
   async function exportSynthesisPng(){const button=$('#export-synthesis'),status=$('#synthesis-export-status');button.disabled=true;status.textContent='Préparation de l’image…';try{const width=2000,pad=48,gap=72,leftWidth=width*.53,rightWidth=width-pad*2-gap-leftWidth,chartTitleH=38,programGroups=dimensions.groups.filter(gp=>filtersFor('synthesis').groups.has(gp)).map(gp=>({gp,rows:programDistributionRows(Number(synthesisYear),'gp',gp,'synthesis')})).filter(group=>group.rows.length),annual=synthesisView('annualGp'),structure=synthesisStructureRows(),annualLegend=annual.cats.map((value,index)=>({label:value,color:color('annualGp',value,index)})),structureLegend=structure.cats.map((value,index)=>({label:value,color:color('structure',value,index)})),ctxMeasure=document.createElement('canvas').getContext('2d');ctxMeasure.font='12px system-ui,-apple-system,"Segoe UI",sans-serif';const makeLegend=(items,maxWidth)=>{let x=0,y=0;const positions=items.map(item=>{const w=ctxMeasure.measureText(item.label).width+31;if(x&&x+w>maxWidth){x=0;y+=25;}const result={...item,x,y};x+=w+8;return result;});return{positions,height:items.length?y+25:0};},annualL=makeLegend(annualLegend,leftWidth-44),structureL=makeLegend(structureLegend,leftWidth-44);const canvas=document.createElement('canvas'),measure=canvas.getContext('2d');const drawText=(ctx,text,x,y,font='14px system-ui,-apple-system,"Segoe UI",sans-serif',color='#172b48')=>{ctx.font=font;ctx.fillStyle=color;ctx.fillText(String(text),x,y);};const drawLegend=(ctx,legend,x,y)=>{legend.positions.forEach(item=>{ctx.fillStyle=item.color;ctx.fillRect(x+item.x,y+item.y+5,11,11);drawText(ctx,item.label,x+item.x+16,y+item.y+15,'12px system-ui,-apple-system,"Segoe UI",sans-serif');});};const drawChart=(ctx,key,view,x,y,w,h)=>{const {rows,cats}=view,margin={top:26,right:16,bottom:key==='structure'?175:45,left:88},innerW=w-margin.left-margin.right,innerH=h-margin.top-margin.bottom;let min=0,max=0;for(const row of rows){let positive=0,negative=0;for(const cat of cats){const v=row.values[cat]||0;if(v>=0)positive+=v;else negative+=v;}max=Math.max(max,positive);min=Math.min(min,negative);}if(max===min){max=1;min=0;}const padding=(max-min)*.08;max+=padding;min=min<0?min-padding:0;const ticks=numberTicks(min,max),lo=ticks[0],hi=ticks.at(-1),scaleY=value=>y+margin.top+(hi-value)/(hi-lo)*innerH,zero=scaleY(0),step=rows.length?innerW/rows.length:innerW,barWidth=Math.max(2,step*.68);ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.save();ctx.strokeStyle='#dbe3ee';ctx.lineWidth=1;ctx.font='12px system-ui,-apple-system,"Segoe UI",sans-serif';ticks.filter(value=>value>=0).forEach(value=>{const gy=scaleY(value);ctx.beginPath();ctx.moveTo(x+margin.left,gy);ctx.lineTo(x+w-margin.right,gy);ctx.strokeStyle=value===0?'#8a98aa':'#dbe3ee';ctx.stroke();ctx.fillStyle='#5d6d83';ctx.textAlign='right';ctx.fillText(value===0?'0':compact.format(value)+' €',x+margin.left-8,gy+4);ctx.textAlign='left';});rows.forEach((row,index)=>{const bx=x+margin.left+index*step+(step-barWidth)/2;let positive=0,negative=0;cats.forEach((cat,j)=>{const value=row.values[cat]||0;if(Math.abs(value)<.00001)return;const base=value>=0?positive:negative,top=base+value;if(value>=0)positive=top;else negative=top;const y1=scaleY(base),y2=scaleY(top);ctx.fillStyle=color(key,cat,j);ctx.fillRect(bx,Math.min(y1,y2),barWidth,Math.max(1,Math.abs(y2-y1)));});ctx.save();ctx.fillStyle='#172b48';ctx.font='12px system-ui,-apple-system,"Segoe UI",sans-serif';if(key==='structure'){ctx.textAlign='right';ctx.textBaseline='middle';ctx.translate(bx+barWidth/2,y+h-margin.bottom+12);ctx.rotate(-Math.PI/4);ctx.fillText(shortStructureLabel(row.x),0,0);}else{ctx.textAlign='center';ctx.fillText(String(row.x),bx+barWidth/2,y+h-margin.bottom+18);}ctx.restore();});ctx.restore();ctx.restore();};const annualH=420,structureH=560,annualPlotH=leftWidth*annualH/1120,structurePlotH=leftWidth*structureH/1120,structureFilter=$('#synthesis-structure-year').selectedOptions[0]?.textContent||'',natureFilter=$('#synthesis-nature').selectedOptions[0]?.textContent||'',annualPanelH=50+annualPlotH+annualL.height,structurePanelH=64+structurePlotH+structureL.height,leftHeight=annualPanelH+30+structurePanelH,programBlockHeights=programGroups.map(group=>{const maxAmount=Math.max(1,...group.rows.map(([,amount])=>amount)),ticks=numberTicks(0,maxAmount);return 30+Math.max(90,24+group.rows.length*25)+12;}),programsHeight=90+programBlockHeights.reduce((sum,height)=>sum+height,0),height=pad*2+Math.max(leftHeight,programsHeight)+40,scale=Math.min(2.5,24000/width,24000/height);canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);const ctx=canvas.getContext('2d');ctx.scale(scale,scale);ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);ctx.textAlign='left';drawText(ctx,'Explorer le budget — Synthèse',pad,pad+25,'600 30px system-ui,-apple-system,"Segoe UI",sans-serif');drawText(ctx,`Programmes : ${synthesisYear} · Structures : ${synthesisStructureYear} · Nature : ${natureNames[synthesisNature]||synthesisNature}`,pad,pad+54,'16px system-ui,-apple-system,"Segoe UI",sans-serif','#5d6d83');const top=pad+82,card=(cx,cy,cw,ch)=>{ctx.fillStyle='#fff';ctx.strokeStyle='#8998aa';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(cx,cy,cw,ch,8);ctx.fill();ctx.stroke();};card(pad,top,leftWidth,annualPanelH);const structurePanelY=top+annualPanelH+30;card(pad,structurePanelY,leftWidth,structurePanelH);card(pad+leftWidth+gap,top,rightWidth,programsHeight);ctx.beginPath();ctx.moveTo(pad+leftWidth+gap/2,top+10);ctx.lineTo(pad+leftWidth+gap/2,top+Math.max(leftHeight,programsHeight)-10);ctx.strokeStyle='#8998aa';ctx.lineWidth=2;ctx.stroke();let ly=top+30;drawText(ctx,'Annuel par GP',pad+18,ly,'600 20px system-ui,-apple-system,"Segoe UI",sans-serif');ly+=10;drawChart(ctx,'annualGp',annual,pad+12,ly,leftWidth-24,annualPlotH);ly+=annualPlotH+8;drawLegend(ctx,annualL,pad+18,ly);ly=structurePanelY+30;drawText(ctx,`Total par structure — ${synthesisStructureYear}`,pad+18,ly,'600 20px system-ui,-apple-system,"Segoe UI",sans-serif');ly+=22;drawText(ctx,`Exercice : ${structureFilter} · Nature : ${natureFilter}`,pad+18,ly,'13px system-ui,-apple-system,"Segoe UI",sans-serif','#5d6d83');ly+=8;drawChart(ctx,'structure',structure,pad+12,ly,leftWidth-24,structurePlotH);ly+=structurePlotH+8;drawLegend(ctx,structureL,pad+18,ly);const rx=pad+leftWidth+gap;let ry=top+30;drawText(ctx,'Programmes contribuant par GP',rx+18,ry,'600 20px system-ui,-apple-system,"Segoe UI",sans-serif');ry+=24;drawText(ctx,`Exercice de référence : ${synthesisYear}`,rx+18,ry,'13px system-ui,-apple-system,"Segoe UI",sans-serif','#5d6d83');ry+=24;const chartX=rx+18,chartW=rightWidth-36;programGroups.forEach(group=>{drawText(ctx,`Programmes — GP : ${group.gp} — ${synthesisYear}`,chartX,ry+12,'600 12px system-ui,-apple-system,"Segoe UI",sans-serif');ry+=22;const labelW=Math.min(220,chartW*.38),plotRight=chartW-76,barW=plotRight-labelW,maxAmount=Math.max(1,...group.rows.map(([,amount])=>amount)),ticks=numberTicks(0,maxAmount),axisMax=ticks.at(-1)||maxAmount,blockH=Math.max(90,24+group.rows.length*25);ctx.strokeStyle='#dbe3ee';ctx.font='11px system-ui,-apple-system,"Segoe UI",sans-serif';ticks.filter(value=>value>=0).forEach(value=>{const gx=chartX+labelW+barW*value/axisMax;ctx.beginPath();ctx.moveTo(gx,ry);ctx.lineTo(gx,ry+blockH-22);ctx.stroke();ctx.textAlign='center';drawText(ctx,value===0?'0':compact.format(value)+' €',gx,ry+blockH-5,'11px system-ui,-apple-system,"Segoe UI",sans-serif','#5d6d83');});group.rows.forEach(([program,amount],index)=>{const by=ry+index*25;ctx.textAlign='right';drawText(ctx,program,chartX+labelW-8,by+15,'10px system-ui,-apple-system,"Segoe UI",sans-serif');ctx.textAlign='left';ctx.fillStyle=colorBlindPalette[index%colorBlindPalette.length];ctx.fillRect(chartX+labelW,by+4,Math.max(1,barW*amount/axisMax),16);drawText(ctx,compact.format(amount)+' €',chartX+plotRight+7,by+15,'10px system-ui,-apple-system,"Segoe UI",sans-serif');});ctx.textAlign='left';ry+=blockH+12;});const png=await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('La création du PNG a échoué.')),'image/png'));const pngUrl=URL.createObjectURL(png),link=document.createElement('a');link.href=pngUrl;link.download=`synthese-budget-${synthesisStructureYear}.png`;link.click();setTimeout(()=>URL.revokeObjectURL(pngUrl),1000);status.textContent=`PNG exporté (${canvas.width} × ${canvas.height} px).`;}catch(error){console.error('Export de la synthèse :',error);status.textContent=`Échec de l’export : ${error.message}`;}finally{button.disabled=false;}}
   $('#export-synthesis').addEventListener('click',exportSynthesisPng);
   $('#close-zoom').addEventListener('click',closeZoom);
@@ -448,11 +461,73 @@
   if(Array.isArray(savedView.previousThemes))previousThemes=new Set(savedView.previousThemes.filter(value=>typeof value==='string'));
   if(['nature',...chartKeys,'synthesis'].includes(savedView.activeChart))activateChart(savedView.activeChart);
   window.addEventListener('pagehide',persistView);
+  const standaloneWindows=new Set();let standaloneReceived=false;
+  function standaloneSnapshot(){
+    const filters={version:1,dimensions,active:Object.fromEntries(Object.entries(active).map(([key,set])=>[key,[...set]])),independent:Object.fromEntries(Object.entries(independent).map(([key,value])=>[key,value===null?null:Object.fromEntries(Object.entries(value).map(([name,set])=>[name,[...set]]))])),synthesisStructureGroups:[...(synthesisStructureGroups||dimensions.groups)]};
+    const view={version:1,activeChart,synthesisYear,synthesisStructureYear,synthesisNature,radialModes,themeBarMode,dispersionLog,dispersionStructureType,dispersionHiddenThemes:[...dispersionHiddenThemes],analysisTableSorts,previousThemes:previousThemes===null?null:[...previousThemes],modal:zoomDialog.hidden?null:{key:zoomChartKey,source:zoomSource,mode:zoomMode,row:zoomRowX,program:zoomProgramContext}};
+    return{records:latestRecords,mapping:customMapping,filters,view};
+  }
+  function sendStandalone(session){
+    if(session.window.closed){standaloneWindows.delete(session);return;}
+    session.window.postMessage({type:'budget-standalone-data',token:session.token,payload:standaloneSnapshot()},location.origin);
+  }
+  function syncStandaloneWindows(){if(!isStandalone)for(const session of standaloneWindows)sendStandalone(session);}
+  function applyStandaloneSnapshot(payload){
+    if(!payload||!Array.isArray(payload.records)||!payload.view||!payload.filters)return;
+    customMapping=payload.mapping&&typeof payload.mapping==='object'?payload.mapping:{};
+    if(!standaloneReceived){
+      if(savedView.version!==1){savedFilters=payload.filters;savedView=payload.view;}restoreViewPending=true;initialized=false;
+      if(Number.isFinite(savedView.synthesisYear))synthesisYear=savedView.synthesisYear;
+      if(Number.isFinite(savedView.synthesisStructureYear))synthesisStructureYear=savedView.synthesisStructureYear;
+      if(typeof savedView.synthesisNature==='string')synthesisNature=savedView.synthesisNature;
+      for(const key of Object.keys(radialModes))radialModes[key]=savedView.radialModes?.[key]===true;
+      if(['stacked','grouped'].includes(savedView.themeBarMode))themeBarMode=savedView.themeBarMode;
+      dispersionLog=savedView.dispersionLog===true;if(Object.hasOwn(structureTypeNames,savedView.dispersionStructureType))dispersionStructureType=savedView.dispersionStructureType;
+      dispersionHiddenThemes.clear();for(const theme of savedView.dispersionHiddenThemes||[])if(typeof theme==='string')dispersionHiddenThemes.add(theme);
+      previousThemes=Array.isArray(savedView.previousThemes)?new Set(savedView.previousThemes):null;
+      if(savedView.analysisTableSorts?.diffusion)analysisTableSorts.diffusion={...savedView.analysisTableSorts.diffusion};
+      if(['nature',...chartKeys,'synthesis'].includes(savedView.activeChart))activateChart(savedView.activeChart);
+    }
+    standaloneReceived=true;parseRecords(payload.records);
+    $('#standalone-title').textContent=activeChart==='synthesis'?'Synthèse':charts[activeChart].title;
+    $('#standalone-connection').textContent='Données reçues de Grist · filtres indépendants';
+    $('#standalone-message').textContent='';
+  }
+  window.addEventListener('message',event=>{
+    if(event.origin!==location.origin||!event.data||typeof event.data!=='object')return;
+    if(isStandalone){if(event.source!==window.opener||event.data.token!==standaloneToken||event.data.type!=='budget-standalone-data')return;applyStandaloneSnapshot(event.data.payload);}
+    else{const session=[...standaloneWindows].find(item=>item.window===event.source&&item.token===event.data.token);if(session&&['budget-standalone-ready','budget-standalone-refresh'].includes(event.data.type))sendStandalone(session);}
+  });
+  function openStandalone(){
+    const token=crypto.randomUUID(),url=new URL(location.href);url.searchParams.set('standalone',token);url.hash='';
+    let popup;try{popup=window.open(url.href,'_blank','popup,width=1280,height=900');}catch(_){}
+    if(!popup){const notice=$('#standalone-popup-status');notice.textContent='La fenêtre a été bloquée par le navigateur ou Grist. Autorisez les fenêtres surgissantes pour ce widget, puis réessayez.';notice.hidden=false;return;}
+    $('#standalone-popup-status').hidden=true;standaloneWindows.add({window:popup,token});
+  }
+  $('#open-standalone').addEventListener('click',openStandalone);$('#zoom-standalone').addEventListener('click',openStandalone);
+  $('#standalone-refresh').addEventListener('click',()=>{
+    if(!window.opener||window.opener.closed){$('#standalone-message').textContent='Le widget Grist d’origine est fermé. Les données déjà reçues restent utilisables.';return;}
+    window.opener.postMessage({type:'budget-standalone-refresh',token:standaloneToken},location.origin);
+  });
+  $('#standalone-fullscreen').addEventListener('click',async()=>{
+    try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else throw new Error('Unavailable');$('#standalone-message').textContent='';}
+    catch(_){$('#standalone-message').textContent='Plein écran indisponible dans ce navigateur. Sur ordinateur, utilisez F11.';}
+  });
+  document.addEventListener('fullscreenchange',()=>{$('#standalone-fullscreen').textContent=document.fullscreenElement?'Quitter le plein écran':'Plein écran';});
+  if(isStandalone){
+    document.body.classList.add('standalone');$('#standalone-toolbar').hidden=false;
+    const toolbarObserver=new ResizeObserver(()=>{document.body.style.setProperty('--standalone-toolbar-height',$('#standalone-toolbar').offsetHeight+'px');scheduleRadialFit();});toolbarObserver.observe($('#standalone-toolbar'));
+    if(window.opener)window.opener.postMessage({type:'budget-standalone-ready',token:standaloneToken},location.origin);
+    else $('#standalone-connection').textContent='Ouvrez cette fenêtre depuis le widget dans Grist.';
+    setTimeout(()=>{if(!standaloneReceived)$('#standalone-connection').textContent='Aucune donnée reçue. Réessayez depuis le widget Grist d’origine.';},8000);
+    setInterval(()=>{if(standaloneReceived&&(!window.opener||window.opener.closed))$('#standalone-connection').textContent='Source fermée · dernière copie des données conservée dans cette fenêtre';},2000);
+  }
   // Replaced by the GitHub Pages deployment workflow, never by a runtime API request.
   const WIDGET_VERSION='__WIDGET_COMMIT__';
   const versionTag=$('#version-tag');
   if(WIDGET_VERSION.startsWith('__WIDGET_')){versionTag.textContent='v non générée';versionTag.title='Ce fichier source n’a pas été préparé par la publication GitHub Pages.';}else{versionTag.textContent=`v ${WIDGET_VERSION.slice(0,7)}`;versionTag.title=`Commit du widget chargé : ${WIDGET_VERSION}`;}
-  if(window.grist){try{grist.ready({requiredAccess:'read table'});if(grist.onOptions)grist.onOptions(options=>{const shared=options?.fieldMapping;if(shared&&typeof shared==='object'&&!Array.isArray(shared)){customMapping=shared;try{window.localStorage.setItem(mappingStorageKey,JSON.stringify(customMapping));}catch(_){}if(latestRecords.length)parseRecords(latestRecords);}else{customMapping={};if(latestRecords.length)parseRecords(latestRecords);}});grist.onRecords(parseRecords);}catch(error){setStatus(`Impossible de lire la table Grist : ${error.message}`,true);}}
+  if(isStandalone){setStatus('Attente des données du widget Grist d’origine.');}
+  else if(window.grist){try{grist.ready({requiredAccess:'read table'});if(grist.onOptions)grist.onOptions(options=>{const shared=options?.fieldMapping;if(shared&&typeof shared==='object'&&!Array.isArray(shared)){customMapping=shared;try{window.localStorage.setItem(mappingStorageKey,JSON.stringify(customMapping));}catch(_){}if(latestRecords.length)parseRecords(latestRecords);}else{customMapping={};if(latestRecords.length)parseRecords(latestRecords);}});grist.onRecords(parseRecords);}catch(error){setStatus(`Impossible de lire la table Grist : ${error.message}`,true);}}
   else setStatus('Aperçu local : ouvrez ce fichier comme widget personnalisé dans Grist et mappez les champs source.');
   window.addEventListener('resize',()=>{if(entries.length)render();});
 })();
