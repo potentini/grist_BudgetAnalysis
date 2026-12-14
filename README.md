@@ -81,3 +81,7 @@ Test : `node tests/persistence.cjs`, avec les mêmes prérequis que les autres t
 Les deux vues radiales, normales et agrandies, utilisent la plus grande échelle qui conserve tout le diagramme visible dans la fenêtre. La place des titres et légendes est prise en compte ; aucun minimum de taille ne force un débordement. Le cadrage est recalculé au redimensionnement, au défilement et à l’ouverture des filtres. En zoom, les légendes très longues disposent de leur propre zone de défilement pour préserver l’espace du diagramme. Les vues classiques gardent leur fonctionnement habituel.
 
 Test : `node tests/radial-fitting.cjs` (mêmes prérequis Chromium/Playwright), avec 160 éléments et libellés longs, sur ordinateur, tablette et mobile, en portrait et paysage.
+
+Les infobulles des deux vues radiales affichent trois lignes dans cet ordre : libellé et montant de la feuille (programme ou structure), libellé et total de la thématique parente, puis total de toutes les thématiques sélectionnées. La première ligne ne répète pas la thématique. Les montants suivent les filtres de la vue, y compris les légendes, et conservent les montants négatifs. Le même affichage est disponible au survol, au clic et au clavier, dans la vue normale et le zoom.
+
+Test : `node tests/radial-tooltip.cjs` (mêmes prérequis que les autres tests).
