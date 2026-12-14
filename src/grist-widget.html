@@ -189,7 +189,7 @@
   try{if(!isStandalone){const saved=JSON.parse(localStorage.getItem('budget-radial-modes')||'{}');for(const key of Object.keys(radialModes))radialModes[key]=saved[key]===true;}}catch(_){}
   let previousThemes=null;
   function isolateTheme(theme){if(previousThemes===null)previousThemes=new Set(filtersFor('themeTotal').themes);editableFiltersFor('themeTotal').themes=new Set([theme]);tooltip.hidden=true;update();}
-  function restoreThemes(){if(previousThemes===null)return;editableFiltersFor('themeTotal').themes=new Set([...previousThemes].filter(theme=>dimensions.themes.includes(theme)));previousThemes=null;update();}
+  function restoreThemes(){if(previousThemes===null)return;const restored=[...previousThemes].filter(theme=>dimensions.themes.includes(theme));editableFiltersFor('themeTotal').themes=new Set(restored.length?restored:dimensions.themes);previousThemes=null;update();}
   $('#restore-themes').addEventListener('click',restoreThemes);$('#zoom-restore-themes').addEventListener('click',restoreThemes);
   for(const button of $$('[data-radial]'))button.addEventListener('click',()=>{const key=button.dataset.radial;radialModes[key]=!radialModes[key];try{if(!isStandalone)localStorage.setItem('budget-radial-modes',JSON.stringify(radialModes));}catch(_){}render();});
   function budgetRows(key){const f=filtersFor(key);return entries.filter(row=>f.groups.has(row.gp)&&f.programs.has(row.program)&&f.structures.has(row.structure)&&f.themes.has(row.theme)&&f.years.has(row.year)&&(!natureAvailable||f.natures.has(row.nature)));}
@@ -239,7 +239,7 @@
     tooltip.style.left=`${Math.min(window.innerWidth-tooltip.offsetWidth-8,Math.max(8,rect.left+rect.width/2))}px`;
     tooltip.style.top=`${Math.max(8,rect.top-tooltip.offsetHeight-8)}px`;
   }
-  function showRadialTooltip(event,name,amount,theme,themeTotal,total){
+  function showHierarchyTooltip(event,name,amount,theme,themeTotal,total){
     tooltip.replaceChildren();
     for(const [index,[label,value]] of [[name,amount],[theme,themeTotal],['Total de toutes les thématiques',total]].entries()){
       const row=document.createElement('div'),text=document.createElement(index===0?'strong':'span'),quantity=document.createElement(index===2?'strong':'span');
@@ -259,7 +259,7 @@
     const point=(angle,r)=>[cx+Math.cos(angle)*r,cy+Math.sin(angle)*r];let index=0;
     for(const branch of branches){const angle=((index+(branch.leaves.length-1)/2)/count)*Math.PI*2-Math.PI,[bx,by]=point(angle,branchRadius),branchColor=color('theme',branch.name,0);svg.append(el('line',{x1:cx,y1:cy,x2:bx,y2:by,stroke:'#dbe3ee'}),el('circle',{cx:bx,cy:by,r:4,fill:branchColor}));
       const headingLeft=Math.cos(angle)<0,headingGroup=el('g',{transform:`translate(${bx} ${by}) rotate(${angle*180/Math.PI})`}),heading=el('text',{x:headingLeft?10:-10,y:3,'text-anchor':headingLeft?'start':'end',fill:branchColor},branch.name);if(headingLeft)heading.setAttribute('transform','rotate(180)');heading.style.fontSize='10px';heading.style.fill=branchColor;wrapRadialLabel(heading,branch.name,measure);headingGroup.append(heading);svg.append(headingGroup);
-      for(const [name,amount] of branch.leaves){const a=(index++/count)*Math.PI*2-Math.PI,[x,y]=point(a,radius),[mx,my]=point(a,radius*.7),theme=branch.name,fill=color('theme',theme,0),degrees=a*180/Math.PI,left=Math.cos(a)<0,group=el('g',{transform:`translate(${x} ${y}) rotate(${degrees})`,tabindex:0,role:'img','aria-label':`${branch.name} — ${name} : ${money.format(amount)}`});svg.append(el('path',{d:`M ${bx} ${by} Q ${mx} ${my} ${x} ${y}`,fill:'none',stroke:'#dbe3ee'}));const length=Math.abs(amount)/max*barMax;group.append(el('rect',{x:0,y:-3,width:Math.max(1,length),height:6,fill,opacity:amount<0?.45:1}));const text=el('text',{x:left?-length-5:length+5,y:4,transform:left?'rotate(180)':undefined,'text-anchor':left?'end':'start'},name);if(!left)text.removeAttribute('transform');text.setAttribute('text-anchor',left?'end':'start');text.style.fontSize='10px';text.style.fill=fill;wrapRadialLabel(text,name,measure);group.append(text);group.append(el('title',{},`${branch.name} — ${name} : ${money.format(amount)}`));const show=event=>showRadialTooltip(event,name,amount,branch.name,branch.total,total);group.addEventListener('pointerenter',show);group.addEventListener('click',show);group.addEventListener('focus',show);group.addEventListener('pointerleave',()=>tooltip.hidden=true);group.addEventListener('blur',()=>tooltip.hidden=true);svg.append(group);}
+      for(const [name,amount] of branch.leaves){const a=(index++/count)*Math.PI*2-Math.PI,[x,y]=point(a,radius),[mx,my]=point(a,radius*.7),theme=branch.name,fill=color('theme',theme,0),degrees=a*180/Math.PI,left=Math.cos(a)<0,group=el('g',{transform:`translate(${x} ${y}) rotate(${degrees})`,tabindex:0,role:'img','aria-label':`${branch.name} — ${name} : ${money.format(amount)}`});svg.append(el('path',{d:`M ${bx} ${by} Q ${mx} ${my} ${x} ${y}`,fill:'none',stroke:'#dbe3ee'}));const length=Math.abs(amount)/max*barMax;group.append(el('rect',{x:0,y:-3,width:Math.max(1,length),height:6,fill,opacity:amount<0?.45:1}));const text=el('text',{x:left?-length-5:length+5,y:4,transform:left?'rotate(180)':undefined,'text-anchor':left?'end':'start'},name);if(!left)text.removeAttribute('transform');text.setAttribute('text-anchor',left?'end':'start');text.style.fontSize='10px';text.style.fill=fill;wrapRadialLabel(text,name,measure);group.append(text);group.append(el('title',{},`${branch.name} — ${name} : ${money.format(amount)}`));const show=event=>showHierarchyTooltip(event,name,amount,branch.name,branch.total,total);group.addEventListener('pointerenter',show);group.addEventListener('click',show);group.addEventListener('focus',show);group.addEventListener('pointerleave',()=>tooltip.hidden=true);group.addEventListener('blur',()=>tooltip.hidden=true);svg.append(group);}
     }
     // Crop to the actual labels and bars instead of reserving an empty square.
     finishRadialPlot(svg);
@@ -280,7 +280,7 @@
     const rows=entries.filter(row=>f.groups.has(row.gp)&&f.programs.has(row.program)&&f.structures.has(row.structure)&&f.themes.has(row.theme)&&f.years.has(row.year)&&(!natureAvailable||f.natures.has(row.nature)));
     for(const row of rows){total+=row.amount;if(!groups.has(row.theme))groups.set(row.theme,new Map());const programs=groups.get(row.theme);programs.set(row.program,(programs.get(row.program)||0)+row.amount);}
     const themes=[...groups].map(([name,programs])=>({name,programs:[...programs].map(([name,amount])=>({name,amount})).filter(item=>item.amount>0).sort((a,b)=>b.amount-a.amount||a.name.localeCompare(b.name,'fr'))}));
-    for(const theme of themes)theme.amount=theme.programs.reduce((sum,item)=>sum+item.amount,0);
+    for(const theme of themes){theme.amount=theme.programs.reduce((sum,item)=>sum+item.amount,0);theme.netAmount=[...groups.get(theme.name).values()].reduce((sum,amount)=>sum+amount,0);}
     const visible=themes.filter(theme=>theme.amount>0).sort((a,b)=>b.amount-a.amount||a.name.localeCompare(b.name,'fr'));
     $('.metric',section).textContent=money.format(total);
     if(target.zoom)$('#zoom-title').textContent=`Total par thématique — ${money.format(total)}`;
@@ -298,7 +298,7 @@
       for(const program of tileBudget(theme.programs,theme.x+5,theme.y+header,Math.max(0,theme.width-10),Math.max(0,theme.height-header-5))){
         const rect=el('rect',{x:program.x,y:program.y,width:program.width,height:program.height,fill:'white','fill-opacity':.18,stroke:fill,'stroke-width':1,tabindex:0,role:'img','aria-label':`${theme.name} — ${program.name} : ${money.format(program.amount)}`});
         rect.addEventListener('dblclick',()=>isolateTheme(theme.name));rect.append(el('title',{},`${theme.name} — ${program.name} : ${money.format(program.amount)}`));
-        const show=event=>showTooltip(event,{x:program.name,total},theme.name,program.amount,key);rect.addEventListener('pointerenter',show);rect.addEventListener('pointermove',show);rect.addEventListener('focus',show);rect.addEventListener('pointerleave',()=>tooltip.hidden=true);rect.addEventListener('blur',()=>tooltip.hidden=true);svg.append(rect);
+        const show=event=>showHierarchyTooltip(event,program.name,program.amount,theme.name,theme.netAmount,total);rect.addEventListener('click',show);rect.addEventListener('pointerenter',show);rect.addEventListener('pointermove',show);rect.addEventListener('focus',show);rect.addEventListener('pointerleave',()=>tooltip.hidden=true);rect.addEventListener('blur',()=>tooltip.hidden=true);svg.append(rect);
         label(program,program.name,ink,Math.max(10,Math.min(18,Math.sqrt(program.width*program.height)/10)));
       }
     }

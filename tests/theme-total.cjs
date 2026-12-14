@@ -36,6 +36,14 @@ const assert=require('node:assert/strict');
  assert.equal(await page.locator('#theme-total .legend button[aria-pressed="true"]').count(),1);
  await page.locator('#restore-themes').click();
  assert.equal(await page.locator('#theme-total .legend button[aria-pressed="true"]').count(),3);
+ // Restoring an isolation saved before a source/theme-label change must not deselect everything.
+ await page.locator('#theme-total rect[role="img"]').first().dblclick();
+ const renamed=data.map(row=>({...row,theme:row.theme+' nouvelle'}));
+ await page.evaluate(rows=>receive(rows),renamed);
+ await page.reload();await page.evaluate(rows=>receive(rows),renamed);
+ await page.locator('#restore-themes').click();
+ assert.equal(await page.locator('#theme-total .legend button[aria-pressed="true"]').count(),3,'Restore uses current themes when saved labels no longer exist');
+ await page.evaluate(rows=>receive(rows),data);await page.getByRole('button',{name:'Tout sélectionner (sauf années)',exact:true}).click();
  await page.setViewportSize({width:1280,height:1100});
  await page.locator('[data-radial="themeTotal"]').click();
  assert.equal(await page.locator('#theme-total g[role="img"]').count(),4);
